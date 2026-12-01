@@ -1,0 +1,39 @@
+{
+  "name": "source-claim-mismatch",
+  "note": "The article's own description of the audit (first quarter only) does not support its claim that controls have been sound ever since (prompt 2.5.0).",
+  "expect": {
+    "article_type": [
+      "NEWS"
+    ],
+    "status": [
+      "SIGNIFICANT_CONCERNS"
+    ],
+    "must_have_concerns": [
+      "SOURCE_CLAIM_MISMATCH"
+    ],
+    "must_not_have_concerns": [
+      "UNSUPPORTED_ASSERTION"
+    ]
+  },
+  "read_quality": {
+    "thin": false,
+    "chars": 838,
+    "paragraphs": 5
+  },
+  "article": {
+    "schema_version": "1.0",
+    "content_hash": "80af349bf10efa79b9e9978b6d6b76bd1e4f34a7052272c980f2ee1b07b2e0ff",
+    "document": {
+      "url": "https://news.example.com/2026/11/audit-controls",
+      "domain": "news.example.com",
+      "title": "Audit clears company's controls after fraud settlement",
+      "author": "Reporter Example",
+      "published_at": "2026-11-18T09:00:00.000Z",
+      "language": "en",
+      "content": "The 2024 audit, which covered only the first quarter, found no fraud at the company, according to the report published this week.The audit's authors said the review looked at January through March and did not examine later periods. The report was commissioned after the company's 2023 settlement with regulators over billing errors.The findings show the company's controls have been sound ever since the 2023 settlement, and no further review is needed.A spokesperson for the regulator said the agency had not reviewed the 2025 accounts and declined to comment on them. The company's finance director said the audit was independent and that the company had already corrected the billing errors.The company's shares rose 3% after the report was published. Consumer groups said the audit's limited scope left important questions unanswered.",
+      "truncated": false,
+      "links": [],
+      "images": []
+    }
+  }
+}

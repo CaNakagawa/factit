@@ -63,7 +63,7 @@ function fakeProvider(text, { finish = "stop", model = "fake-model" } = {}) {
 // ---------------------------------------------------------------- prompt
 
 test("prompt is versioned and keeps instructions separate from the article", () => {
-  assert.equal(PROMPT_VERSION, "2.4.0");
+  assert.equal(PROMPT_VERSION, "2.5.0");
   const { system, input } = buildPrompt(articleDocument());
   assert.equal(system, SYSTEM_PROMPT);
   assert.doesNotMatch(system, /council voted/, "article text must not leak into system prompt");
@@ -124,6 +124,21 @@ test("prompt states the 2.2 rules: the concern gate, statement kinds and the cha
     /does not need academic-grade evidence/,
     // 2.3.1: an unsupported assertion always explains itself
     /UNSUPPORTED_ASSERTION, and "gap" must say what is missing/,
+  ]) assert.match(SYSTEM_PROMPT, must);
+});
+
+test("prompt states the 2.5 rule: a cited source must support the claim attributed to it", () => {
+  for (const must of [
+    // the question exists at all: SOURCE_CLAIM_MISMATCH was dormant before 2.5
+    /When the article describes what a cited source says, does that description support the claim\?/,
+    /narrower \(a different period, group or condition\)/,
+    /says the opposite, or the claim adds more than the description supports/,
+    /SOURCE_CLAIM_MISMATCH/,
+    // text-internal only: the article's description, never the source itself
+    /Judge only the article's own description; do not speculate about the source/,
+    /a source that is merely named without being described is not a mismatch/,
+    // the gap has to say what the source actually supports
+    /When the concern is SOURCE_CLAIM_MISMATCH, "gap" says what the source, as described, actually supports/,
   ]) assert.match(SYSTEM_PROMPT, must);
 });
 

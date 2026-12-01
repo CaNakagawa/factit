@@ -21,6 +21,11 @@
   their response was sought. Information only, never a concern
 - The model is told today's date, so it can tell an old article from a
   current one (`analyzed_on`, day precision, in the article data only)
+- **Citation fidelity**: when the article describes what a cited source
+  says, the analysis now checks that the description supports the claim.
+  A description that is narrower, opposite or stretched by the claim is
+  `SOURCE_CLAIM_MISMATCH` (significant); a source merely named without
+  being described is not a mismatch. Prompt 2.5.0
 - Evaluation set: `eval/` measures each prompt version against fixed
   cases with expected outcomes. Four synthetic cases are versioned; real
   articles are captured from pages saved in your own browser and stay

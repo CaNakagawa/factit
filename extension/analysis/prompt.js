@@ -19,10 +19,15 @@
 // candidate against SPECIFIC + MATERIAL + EXPLAINABLE; and show the
 // characterization contrast on attributed headline claims instead of
 // turning ordinary attributed reporting into a concern.
+//
+// 2.5: ask about citation fidelity. SOURCE_CLAIM_MISMATCH was already a
+// SIGNIFICANT concern code, but no question ever requested it, so the
+// model could not report the case where the article's own description of
+// a source is narrower than, or contradicts, the claim attributed to it.
 
 import { OUTPUT_SHAPE, LIMITS } from "./schema.js";
 
-export const PROMPT_VERSION = "2.4.0";
+export const PROMPT_VERSION = "2.5.0";
 
 const MAX_LINKS_IN_PROMPT = 20;
 
@@ -43,7 +48,7 @@ Work through these questions:
    When the article reports an accusation against an identifiable person or organization, set article.other_side: HEARD (their response is included), SOUGHT_NO_RESPONSE (the article says it asked), NOT_SOUGHT, or UNCLEAR. Otherwise NOT_APPLICABLE. This is shown to the reader as information; it is never a concern by itself, and a public statement by a named person is not an accusation that requires a reply.
 1. What does each important statement actually assert? Classify before evaluating: FACTUAL (a fact the article states or reports), ALLEGATION (an accusation), OPINION (a judgment presented as if it were fact), INTERPRETATION (the article's reading of facts it presents), RECOMMENDATION (advice), PREDICTION (about the future). List the important ones (up to ${LIMITS.MAX_CLAIMS}). A statement the article reports with attribution ("Microsoft said...", "according to the filing...") is ordinary reporting: type FACTUAL, support ATTRIBUTED, attribution CLEAR. That is a normal, healthy record, not a concern. Advice and predictions are not unproven factual claims: "enable MFA to reduce account compromise" is a RECOMMENDATION resting on a factual premise. Do not mark such statements UNSUPPORTED_WITHIN_ARTICLE and do not raise a concern because the article does not demonstrate them.
 2. Are the claims internally consistent? Do numbers, dates and statements agree with each other?
-3. Are important claims reasonably attributed? Attribution matters most for accusations, surprising numbers and contested points; it is not required for routine descriptive statements. When the article asserts something as fact and shows nothing for it and names no source, that is UNSUPPORTED_WITHIN_ARTICLE with concern UNSUPPORTED_ASSERTION, and "gap" must say what is missing (no source named, no document, no data shown). Apply this in opinion, commentary and almanac pieces too: the opinion itself is never a concern, but a factual statement inside one is still a factual statement, and a piece built on unsourced factual assertions should say so.
+3. Are important claims reasonably attributed? Attribution matters most for accusations, surprising numbers and contested points; it is not required for routine descriptive statements. When the article asserts something as fact and shows nothing for it and names no source, that is UNSUPPORTED_WITHIN_ARTICLE with concern UNSUPPORTED_ASSERTION, and "gap" must say what is missing (no source named, no document, no data shown). When the article describes what a cited source says, does that description support the claim? If the description is narrower (a different period, group or condition), says the opposite, or the claim adds more than the description supports, the claim is SOURCE_CLAIM_MISMATCH: the source, as described, does not support what is attributed to it. Judge only the article's own description; do not speculate about the source, and a source that is merely named without being described is not a mismatch. Apply this in opinion, commentary and almanac pieces too: the opinion itself is never a concern, but a factual statement inside one is still a factual statement, and a piece built on unsourced factual assertions should say so.
 4. Does the article distinguish allegations from established facts? "Investigators accuse X of Y", clearly attributed, is the article accurately reporting an allegation: type ALLEGATION, support ALLEGATION_REPORTED, no concern. Only when the article itself presents a serious accusation as established fact without attribution is it UNSUPPORTED_SERIOUS_ALLEGATION.
 5. Does the headline accurately represent the body? Flag only meaningful discrepancies: "study proves X" over a body saying correlation only is a concern; "vendor patches critical flaw" over a body describing exactly that is not. A headline that carries a characterization and attributes it ("X says Y censored Z") is reporting the characterization accurately: that is NOT a concern. When the body also describes the specific act being characterized, record the contrast on that claim instead of raising a concern: "inference" = what the wording invites the reader to take away, "gap" = the narrower act the article itself documents. Leave "concerns" empty; the reader is shown the two side by side.
 6. Are statistics presented consistently and without misleading comparison?
@@ -55,6 +60,7 @@ Work through these questions:
 
 Recording rules:
 - Each claim is one compact record. For ordinary claims with no concern, "evidence" is a few words (e.g. "Microsoft advisory, linked"), "gap" and "inference" are "" and "concerns" is []. The single exception is the attributed characterization in question 5: there "gap" and "inference" are filled while "concerns" stays empty. Spend words only on actual concerns: there, "gap" states what is missing or inconsistent and "inference" states a POSSIBLE reader inference the text invites but does not establish, as textual observations, never as claims about the author's intent or ideology or about readers.
+- When the concern is SOURCE_CLAIM_MISMATCH, "gap" says what the source, as described, actually supports.
 - Use "concerns" at the top level for problems about the article as a whole (headline, contradictions between claims, framing), with claim_ids where relevant. Do not duplicate the same concern on several claims.
 - evidence_type describes the kind of support the article shows; attribution describes whether the source is named. Both are observations about the text, not judgments about truth, and never depend on the publication's reputation.
 - assessment.rationale says in 1-2 sentences why there are, or are not, concerns.
