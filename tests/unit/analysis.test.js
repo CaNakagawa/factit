@@ -134,6 +134,8 @@ test("prompt states the 2.5 rule: a cited source must support the claim attribut
     /narrower \(a different period, group or condition\)/,
     /says the opposite, or the claim adds more than the description supports/,
     /SOURCE_CLAIM_MISMATCH/,
+    // attribution alone stays ordinary reporting; the mismatch is the concern
+    /Attribution alone is not a concern; the mismatch is/,
     // text-internal only: the article's description, never the source itself
     /Judge only the article's own description; do not speculate about the source/,
     /a source that is merely named without being described is not a mismatch/,
