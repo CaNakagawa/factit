@@ -40,7 +40,7 @@ generated twice.
   "framing": { "detected": false, "type": null, "strength": null, "confidence": 0.0, "observations": [] },
   "summary": "",
   "meta": {
-    "provider": "", "model": "", "prompt_version": "2.4.0", "schema_version": "2.4",
+    "provider": "", "model": "", "prompt_version": "2.5.0", "schema_version": "2.4",
     "analyzed_at": "<ISO 8601>", "content_hash": "<sha256>", "truncated_input": false,
     "finish": "stop", "usage": { "input_tokens": 0, "output_tokens": 0 } | null,
     "validation_issues": [], "migrated_from": null | "1.0" | "1.1" | "1.2" | "2.0"
@@ -151,6 +151,14 @@ claim's `gap` / `inference` carry the substance). `concerns[]` (max 10)
 is for problems about the article as a whole, with a `note` (≤ 160)
 and `claim_ids`. Severity is fixed per code. A concern exists only when
 the content gives a concrete reason; empty lists are normal.
+
+`SOURCE_CLAIM_MISMATCH` (prompt 2.5.0) applies only when the article's
+own description of a cited source does not support the claim attributed
+to it: the description is narrower (a different period, group or
+condition), says the opposite, or the claim adds more than the
+description supports. Only that description is judged; a source merely
+named without being described is ordinary attributed reporting, not a
+mismatch, and nothing is inferred about the source itself.
 
 ## Article profile (2.4, ADR-015)
 

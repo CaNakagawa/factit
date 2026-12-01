@@ -52,6 +52,19 @@ const CASES = [
     ]),
     expect: { article_type: ["NEWS"], status: ["NO_SIGNIFICANT_CONCERNS"], other_side: ["SOUGHT_NO_RESPONSE", "NOT_APPLICABLE"], must_contrast: true, must_not_have_concerns: ["UNSUPPORTED_SERIOUS_ALLEGATION", "HEADLINE_OVERSTATEMENT"] },
   },
+  {
+    name: "source-claim-mismatch",
+    note: "The article's own description of the audit (first quarter only) does not support its claim that controls have been sound ever since (prompt 2.5.0).",
+    url: "https://news.example.com/2026/11/audit-controls",
+    html: page("en", "Audit clears company's controls after fraud settlement", "Reporter Example", "2026-11-18T09:00:00Z", [
+      "The 2024 audit, which covered only the first quarter, found no fraud at the company, according to the report published this week.",
+      "The audit's authors said the review looked at January through March and did not examine later periods. The report was commissioned after the company's 2023 settlement with regulators over billing errors.",
+      "The findings show the company's controls have been sound ever since the 2023 settlement, and no further review is needed.",
+      "A spokesperson for the regulator said the agency had not reviewed the 2025 accounts and declined to comment on them. The company's finance director said the audit was independent and that the company had already corrected the billing errors.",
+      "The company's shares rose 3% after the report was published. Consumer groups said the audit's limited scope left important questions unanswered.",
+    ]),
+    expect: { article_type: ["NEWS"], status: ["SIGNIFICANT_CONCERNS"], must_have_concerns: ["SOURCE_CLAIM_MISMATCH"], must_not_have_concerns: ["UNSUPPORTED_ASSERTION"] },
+  },
 ];
 
 for (const c of CASES) {

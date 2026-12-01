@@ -271,6 +271,42 @@ test("CASE 10: the banner can never say 'no concerns' over claims the list alrea
   assert.equal(D.counts(named).concerns, 1);
 });
 
+test("CASE 11: the article's own description of a cited source must support the claim (prompt 2.5.0)", () => {
+  // SOURCE_CLAIM_MISMATCH is SIGNIFICANT but no prompt question asked for
+  // it before 2.5. The article describes the audit as covering one quarter
+  // and then claims the controls have been sound ever since.
+  const v = run(output({
+    claims: [
+      claim("The 2024 audit shows the company's controls have been sound ever since.", {
+        evidence_type: "SECONDARY_SOURCE", evidence: "2024 audit, linked",
+        concerns: ["SOURCE_CLAIM_MISMATCH"],
+        gap: "The audit covered only the first quarter of 2024; it does not support 'ever since'.",
+      }),
+      claim("The 2024 audit covered the first quarter.", {
+        evidence_type: "PRIMARY_DOCUMENT", evidence: "audit, linked",
+      }),
+    ],
+  }));
+  assert.equal(v.assessment.status, "SIGNIFICANT_CONCERNS");
+  assert.deepEqual(v.claims[0].concerns, ["SOURCE_CLAIM_MISMATCH"]);
+  assert.deepEqual(v.claims[1].concerns, [], "the narrower factual statement is supported by the description");
+  const n = D.counts(v);
+  assert.deepEqual([n.total, n.concerns, n.significant, n.observations, n.contradictions, n.flagged], [2, 1, 1, 0, 0, 1]);
+  assert.deepEqual(D.bannerText(v), { label: "Significant concerns", detail: "1 issue" });
+  assert.equal(D.keyFindings(v)[0].label, "Source does not support the claim");
+  assert.equal(D.keyFindings(v)[0].text, "The 2024 audit shows the company's controls have been sound ever since.");
+  assert.equal(D.bucketOf(v.claims[0], v), "concern");
+  assert.equal(D.tagOf(v.claims[0], v).code, "SUSPICIOUS");
+  assert.equal(D.bucketOf(v.claims[1], v), "ok");
+
+  // Attribution alone is still ordinary reporting: a source that is merely
+  // named, with no description of what it says, is not a mismatch.
+  const attributed = run(output({ claims: [claim("The company said the audit found no fraud.", { evidence_type: "DIRECT_QUOTE", evidence: "company statement" })] }));
+  assert.equal(attributed.assessment.status, "NO_SIGNIFICANT_CONCERNS");
+  assert.equal(D.counts(attributed).flagged, 0);
+  assert.equal(D.tagOf(attributed.claims[0], attributed).code, "SOURCED");
+});
+
 test("verification metadata never influences status, buckets, counters or banner", () => {
   const v = run(output({ claims: [claim("A"), claim("B"), claim("C")] }));
   const tampered = JSON.parse(JSON.stringify(v));

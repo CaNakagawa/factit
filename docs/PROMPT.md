@@ -2,7 +2,7 @@
 
 Prompt versioning is mandatory.
 
-Current version: 2.4.0 (`PROMPT_VERSION` in extension/analysis/prompt.js).
+Current version: 2.5.0 (`PROMPT_VERSION` in extension/analysis/prompt.js).
 Bump it on any wording change; cached results are keyed on it.
 
 ## Input Separation
@@ -74,12 +74,12 @@ content may mislead; lack of external verification by Fact It is not
 evidence against a claim and must not generate a concern; ordinary
 attributed reporting is not suspicious; a concern needs a concrete
 reason; "no significant concerns" is an explicit, valid answer; do not
-manufacture concerns. It then walks the model through ten questions
-(claims, internal consistency, attribution where it matters,
-allegation vs reported allegation, headline vs body, statistics,
-conclusion vs evidence, MATERIAL missing context, observable framing,
-any concrete reason to warn). Ordinary claims are compact records; prose
-is spent only on concerns.
+manufacture concerns. It then walks the model through twelve questions
+(claims, internal consistency, attribution and citation fidelity where
+it matters, allegation vs reported allegation, headline vs body,
+statistics, conclusion vs evidence, currency, MATERIAL missing context,
+observable framing, any concrete reason to warn). Ordinary claims are
+compact records; prose is spent only on concerns.
 
 2.2.0 adds three rules on top of that posture:
 
@@ -101,6 +101,44 @@ is spent only on concerns.
    and leaves `concerns` empty, so the reader sees the wording next to
    the documented act without the article being flagged.
 
+## Citation fidelity (2.5.0)
+
+`SOURCE_CLAIM_MISMATCH` is a SIGNIFICANT concern code, but no question
+ever asked for it. 2.5.0 extends question 3: when the article describes
+what a cited source says, that description has to support the claim
+attributed to it. A description that is narrower (a different period,
+group or condition), says the opposite, or is stretched by the claim is
+a mismatch. Attribution alone is still ordinary reporting; the concern
+is the gap between the description and the claim.
+
+The rule is text-internal, because Fact It cannot open the source. The
+model judges only the article's own description of what the source says,
+never speculates about the source itself, and a source that is merely
+named without being described is not a mismatch.
+
+Why this is worth a question: fact-checking standards treat source
+fidelity as a core check (IFCN Principle 2, and the Principle 4 red flag
+"takes statements made by any source at their word, without checking"),
+and accuracy research finds quotation and context errors are common:
+in a survey of 4,800 news sources, 61% of stories contained an error,
+misquotation was the most common factual error (20%), and distorted or
+out-of-context quotes were 23% of subjective errors (Maier 2005).
+Wardle's *misleading content* category names the same mechanism: a
+partial quote or a statistic used without the context that changes its
+meaning.
+
+Hand-written examples of the intended difference (illustrations, not
+model output):
+
+| Article | Before 2.5.0 | With 2.5.0 |
+|---|---|---|
+| "The 2024 audit, which covered only the first quarter, found no fraud. The company's controls have been sound ever since." | The audit is named and linked, so the claim is ATTRIBUTED; the "ever since" reads as interpretation, and the article returns NO_SIGNIFICANT_CONCERNS. | `SOURCE_CLAIM_MISMATCH` on the claim; `gap`: "The audit covered only the first quarter of 2024; it does not support 'ever since'." Status SIGNIFICANT_CONCERNS. |
+| "According to the 2024 audit, which covered the first quarter, no fraud was found in that period." | No concern. | No concern: the claim stays inside the period the article's own description gives. |
+| "The company said the audit found no fraud", with no description of the audit's scope. | ATTRIBUTED, no concern. | No concern: a source merely named without being described is not a mismatch, and the model may not speculate about what the audit says. |
+
+The first row is the failure the rule targets; the second and third are
+the false positives it is written to avoid.
+
 ## Token discipline (2.0.0)
 
 Every fact is requested once, on the claim: support, evidence type,
@@ -115,6 +153,12 @@ the output characters versus schema 1.2.
 
 ## Changelog
 
+- 2.5.0 - citation fidelity: question 3 now asks whether the article's
+  own description of a cited source supports the claim attributed to
+  it, and names SOURCE_CLAIM_MISMATCH (SIGNIFICANT) for a description
+  that is narrower, opposite or stretched by the claim. Only the
+  article's description is judged; a source merely named without being
+  described is not a mismatch.
 - 2.4.0 - question 0: article type (NEWS, OPINION, ANALYSIS,
   FACT_CHECK, SPONSORED, PRESS_RELEASE, OTHER) with type-specific
   expectations; the main conclusion and whether the body backs it; and,
