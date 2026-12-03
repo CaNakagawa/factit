@@ -6,8 +6,10 @@
   class such as `newsletter-post`, `share-…` or `related-…`) were reduced
   to a single reader comment and refused as too short. The noise filter
   matched the article's own container. A node that holds at least half
-  of the page's paragraph text is now kept as the article; real sign-up
-  boxes and share widgets are still removed.
+  of the page's running text (leaf blocks, whether `<p>` or `<div>`) is
+  now kept as the article, so CMS layouts that render every paragraph as
+  a `<div>` are read too; real sign-up boxes and share widgets are still
+  removed.
 - Analysis now says what kind of text it read (news, opinion, analysis,
   fact-check, sponsored content, press release) and applies the
   expectations that fit: a fact-check must show how it checked, a

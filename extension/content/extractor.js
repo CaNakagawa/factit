@@ -60,12 +60,25 @@
     return t === "" ? null : t;
   }
 
-  // Characters of paragraph text under a node: the measure of how much of
-  // the article a node would take with it if removed as noise.
+  // Characters of running text under a node: the measure of how much of
+  // the article a node would take with it if removed as noise. Counts the
+  // same leaf blocks as countParagraphs, not only <p>: some CMSs render
+  // every paragraph as a <div>, and measuring those as zero let the noise
+  // filter delete the whole article for matching a widget class name.
   function proseChars(node) {
     if (!node || typeof node.querySelectorAll !== "function") return 0;
     let n = 0;
-    for (const p of node.querySelectorAll("p")) n += (p.textContent || "").length;
+    let leaves = 0;
+    for (const block of node.querySelectorAll(BLOCK_SELECTOR)) {
+      if (block.querySelector(BLOCK_SELECTOR)) continue; // a container, not text
+      const len = (block.textContent || "").replace(/\s+/g, " ").trim().length;
+      if (len > 0) {
+        n += len;
+        leaves++;
+      }
+    }
+    // A node with text directly under it has no descendant block to sum.
+    if (leaves === 0) n = (node.textContent || "").replace(/\s+/g, " ").trim().length;
     return n;
   }
 
