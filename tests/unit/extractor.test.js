@@ -144,3 +144,22 @@ test("a noise class on the article's own container does not delete the article (
   assert.doesNotMatch(result.content, /Share/, "small widgets inside the article are still removed");
   assert.equal(readQuality(result).thin, false);
 });
+
+test("div-based paragraphs on a widget-named container survive the noise filter", () => {
+  // A common CMS shape: every paragraph is a <div>, and the article
+  // container carries a widget-like class ("newsletter-post"). The prose
+  // share guard used to measure only <p> text, so it saw zero prose and
+  // deleted the whole article; the page then looked like a non-article.
+  const { doc, location } = load("div-prose-newsletter.html", "https://www.example-post.com/p/port-strike");
+  const result = extractArticle(doc, location, deps);
+
+  assert.ok(result, "a div-based article must not be deleted as a widget");
+  assert.match(result.content, /Dockworkers ratified the agreement/);
+  assert.match(result.content, /The agreement still needs ratification/);
+  assert.doesNotMatch(result.content, /Subscribe to the newsletter/, "the real sign-up box is still removed");
+  assert.doesNotMatch(result.content, /Share this post/, "the share row is still removed");
+  assert.doesNotMatch(result.content, /Related reading/, "related teasers are still removed");
+  assert.equal(readQuality(result).thin, false);
+  assert.ok(result.paragraphs >= 8, JSON.stringify(readQuality(result)));
+  assert.ok(result.links.some((l) => l.href === "https://www.example-post.com/reports/dock-strike"));
+});
