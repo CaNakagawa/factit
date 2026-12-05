@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Keyboard and screen-reader access to the details panel**: the panel
+  is now a labelled dialog that takes focus when it opens, closes with
+  **Escape**, and returns focus to the control that opened it
+  (WCAG 2.4.3). The detailed-analysis tabs are a proper tablist:
+  Left/Right/Home/End move between tabs, each tab controls a labelled
+  tabpanel, and the interface-language setting translates the dialog's
+  accessible name too.
 - Fixed: posts on Substack (and any site whose article container has a
   class such as `newsletter-post`, `share-…` or `related-…`) were reduced
   to a single reader comment and refused as too short. The noise filter

@@ -178,6 +178,8 @@
     "← Summary": "← Resumo",
     Close: "Fechar",
     "Close analysis": "Fechar a análise",
+    "Fact It analysis": "Análise do Fact It",
+    "Analysis sections": "Seções da análise",
     Status: "Situação",
     "{label} detected": "{label} detectada",
     "The analyzed content did not contain claims Fact It could inspect.":

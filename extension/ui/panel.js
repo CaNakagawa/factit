@@ -322,17 +322,37 @@
 
     const tabs = el("div", "tabs");
     tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-label", t("Analysis sections"));
     for (const [id, label] of TABS) {
       const b = el("button", "tab", t(label));
+      b.id = `factit-tab-${id}`;
       b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", String(id === tab));
+      b.setAttribute("aria-controls", "factit-tabpanel");
+      // Roving tabindex: Tab leaves the tablist, arrow keys move inside it.
+      b.tabIndex = id === tab ? 0 : -1;
       b.dataset.tab = id;
-      b.addEventListener("click", () => ctx.showDetail(id));
+      b.addEventListener("click", () => ctx.selectTab(id));
       tabs.append(b);
     }
+    // WAI-ARIA tabs pattern: Left/Right wrap, Home/End jump to the ends.
+    tabs.addEventListener("keydown", (event) => {
+      const index = TABS.findIndex(([id]) => id === tab);
+      let next;
+      if (event.key === "ArrowRight") next = (index + 1) % TABS.length;
+      else if (event.key === "ArrowLeft") next = (index - 1 + TABS.length) % TABS.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = TABS.length - 1;
+      else return;
+      event.preventDefault();
+      ctx.selectTab(TABS[next][0]);
+    });
     frag.append(tabs);
 
     const body = el("div", "tabbody");
+    body.id = "factit-tabpanel";
+    body.setAttribute("role", "tabpanel");
+    body.setAttribute("aria-labelledby", `factit-tab-${tab}`);
     body.dataset.tab = tab;
     switch (tab) {
       case "claims": body.append(renderClaimsTab(result)); break;
@@ -600,7 +620,7 @@
     style.textContent = PANEL_STYLE;
     const panel = el("section", "panel");
     panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", "Fact It analysis");
+    panel.setAttribute("aria-label", t("Fact It analysis"));
     panel.hidden = true;
     shadow.append(style, panel);
     const host = shadow.host;
@@ -608,6 +628,15 @@
     let options = {};
     let view = "summary"; // "summary" | "detail"
     let tab = "overview";
+    // Element focus returns to when the dialog closes (WCAG 2.4.3): the
+    // Details button, or whatever the user was on inside the bar.
+    let returnFocus = null;
+
+    function focusFirstControl() {
+      if (panel.hidden) return;
+      const target = panel.querySelector(".close") || panel.querySelector("button") || panel;
+      if (typeof target.focus === "function") target.focus();
+    }
 
     const ctx = {
       get cached() { return Boolean(options.cached); },
@@ -615,8 +644,17 @@
       get article() { return options.article || null; },
       get onReanalyze() { return options.onReanalyze; },
       close: () => api.close(),
-      showSummary: () => { view = "summary"; render(); },
-      showDetail: (t) => { view = "detail"; tab = TABS.some(([id]) => id === t) ? t : "overview"; render(); },
+      showSummary: () => { view = "summary"; render(); focusFirstControl(); },
+      showDetail: (id) => ctx.selectTab(id),
+      // Selecting a tab re-renders the panel, so refocus the new tab button:
+      // otherwise keyboard focus would fall back to the page on every change.
+      selectTab: (id) => {
+        view = "detail";
+        tab = TABS.some(([name]) => name === id) ? id : "overview";
+        render();
+        const next = panel.querySelector(`#factit-tab-${tab}`);
+        if (!panel.hidden && next && typeof next.focus === "function") next.focus();
+      },
     };
 
     function render() {
@@ -637,13 +675,19 @@
       },
       open(target) {
         if (!result) return;
-        if (target === "claims" || target === "detail") { view = "detail"; tab = target === "claims" ? "claims" : tab; render(); }
+        // Remember where focus was so Escape/close can return it (WCAG 2.4.3).
+        if (panel.hidden) returnFocus = shadow.activeElement || null;
         panel.hidden = false;
         host.dataset.factitPanel = "open";
+        if (target === "claims" || target === "detail") ctx.selectTab(target === "claims" ? "claims" : tab);
+        else focusFirstControl();
       },
       close() {
         panel.hidden = true;
         host.dataset.factitPanel = "closed";
+        const back = returnFocus;
+        returnFocus = null;
+        if (back && back.isConnected && typeof back.focus === "function") back.focus();
         if (handlers.onClose) handlers.onClose();
       },
       toggle() {
@@ -656,6 +700,12 @@
       showDetail: ctx.showDetail,
       showSummary: ctx.showSummary,
     };
+    // Escape closes the dialog while focus is inside the bar or panel.
+    shadow.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || panel.hidden) return;
+      event.preventDefault();
+      api.close();
+    });
     host.dataset.factitPanel = "closed";
     return api;
   }
