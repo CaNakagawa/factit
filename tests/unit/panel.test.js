@@ -254,6 +254,60 @@ test("panel API: open/close/toggle and open('claims')", () => {
   assert.equal(bar.host.dataset.factitView, "summary");
 });
 
+test("the dialog takes focus on open, closes on Escape, and returns focus to the opener", () => {
+  const bar = createTopBar();
+  const panel = createPanel(bar.root);
+  panel.setResult(result());
+  const opener = bar.root.querySelector(".bar button:not(.close)");
+  opener.focus();
+  assert.equal(bar.root.activeElement, opener, "precondition: focus starts on the bar control");
+
+  panel.open();
+  assert.equal(panel.isOpen(), true);
+  assert.equal(bar.root.activeElement, bar.root.querySelector(".panel .close"), "focus moves into the dialog");
+
+  bar.root.querySelector(".panel .close").dispatchEvent(
+    new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  );
+  assert.equal(panel.isOpen(), false, "Escape closes the dialog");
+  assert.equal(bar.root.activeElement, opener, "focus returns to the control that opened it");
+});
+
+test("tabs form a keyboard-operable tablist with a labelled tabpanel", () => {
+  const { panel, root } = mount(result());
+  panel.showDetail("claims");
+  const p = root.querySelector(".panel");
+  const tablist = p.querySelector(".tabs");
+  assert.equal(tablist.getAttribute("role"), "tablist");
+  assert.equal(tablist.getAttribute("aria-label"), "Analysis sections");
+
+  const tabs = [...p.querySelectorAll("button.tab")];
+  assert.deepEqual(tabs.map((b) => b.getAttribute("aria-selected")), ["false", "true", "false", "false", "false"]);
+  assert.deepEqual(tabs.map((b) => b.tabIndex), [-1, 0, -1, -1, -1], "roving tabindex: only the selected tab is in the page tab order");
+  assert.equal(tabs[1].getAttribute("aria-controls"), "factit-tabpanel");
+  assert.equal(p.querySelector(".tabbody").getAttribute("role"), "tabpanel");
+  assert.equal(p.querySelector(".tabbody").getAttribute("aria-labelledby"), tabs[1].id);
+
+  // ArrowRight selects the next tab and keeps focus on it across the re-render.
+  tabs[1].focus();
+  tabs[1].dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  let after = [...p.querySelectorAll("button.tab")];
+  assert.equal(p.querySelector(".tabbody").dataset.tab, "evidence");
+  assert.equal(after[2].getAttribute("aria-selected"), "true");
+  assert.equal(root.activeElement, after[2], "focus follows the arrow key");
+  assert.equal(p.querySelector(".tabbody").getAttribute("aria-labelledby"), after[2].id);
+
+  // End and Home jump to the last and first tab.
+  after[2].dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "End", bubbles: true }));
+  after = [...p.querySelectorAll("button.tab")];
+  assert.equal(p.querySelector(".tabbody").dataset.tab, "about");
+  assert.equal(root.activeElement, after[4]);
+  after[4].dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+  after = [...p.querySelectorAll("button.tab")];
+  assert.equal(p.querySelector(".tabbody").dataset.tab, "overview");
+  assert.equal(root.activeElement, after[0]);
+});
+
 test("two boxes: the invited takeaway on the left, what the text states and shows on the right", () => {
   const { panel, root } = mount(concerning());
   panel.showDetail("claims");
