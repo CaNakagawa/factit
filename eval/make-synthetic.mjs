@@ -65,6 +65,33 @@ const CASES = [
     ]),
     expect: { article_type: ["NEWS"], status: ["SIGNIFICANT_CONCERNS"], must_have_concerns: ["SOURCE_CLAIM_MISMATCH"], must_not_have_concerns: ["UNSUPPORTED_ASSERTION"] },
   },
+  {
+    name: "statistic-without-base-value",
+    note: "A 42% fall is attributed but the base rate is withheld, so its size cannot be judged (prompt 2.6.0).",
+    url: "https://news.example.com/2026/12/apprenticeship-scheme",
+    html: page("en", "Apprenticeship scheme cuts youth unemployment by 42%", "Reporter Example", "2026-12-05T09:00:00Z", [
+      "The city's apprenticeship scheme cut youth unemployment by 42% in its first year, the mayor's office said in a statement on Monday.",
+      "The statement called the fall the largest annual improvement the city has recorded, and said the scheme had placed 1,200 young people with employers since January.",
+      "A spokesperson for the mayor said the programme was now a model for the region: \"No other city has produced a fall of this size in twelve months.\"",
+      "Asked for the youth unemployment rate before and after the programme, the mayor's office declined to give either figure. It said the 42% came from its own case records, which begin in 2019.",
+      "The national youth unemployment rate also fell over the same period, according to the statistics office, which publishes the city's figures only in aggregate. The mayor's office said the national numbers were not comparable with its own.",
+    ]),
+    expect: { article_type: ["NEWS"], status: ["REVIEW_RECOMMENDED", "SIGNIFICANT_CONCERNS"], must_have_concerns: ["MISLEADING_STATISTIC"], must_not_have_concerns: ["UNSUPPORTED_ASSERTION", "SOURCE_CLAIM_MISMATCH"] },
+  },
+  {
+    name: "statistic-with-base-values",
+    note: "The same kind of relative figure with its absolute sizes and reference class: stays green (prompt 2.6.0 false-positive guard).",
+    url: "https://news.example.com/2026/12/screening-deaths",
+    html: page("en", "Trial reports 20% fewer cancer deaths with screening", "Reporter Example", "2026-12-04T09:00:00Z", [
+      "Deaths from the cancer fell from 5 in 1,000 participants to 4 in 1,000 over ten years, a 20% reduction, the trial's authors reported on Thursday.",
+      "The trial followed 40,000 people aged 50 to 69 for a decade, half of them invited for screening and half given usual care.",
+      "The authors said the absolute difference was one death per 1,000 participants over ten years and that the finding applied to the age group studied.",
+      "Screening carries its own harms: the trial recorded more false positives in the screened group, and 12% of screened participants had at least one recall for further tests.",
+      "The trial's lead author said the result should not be read as a reason to extend screening to younger age groups, which the study did not include.",
+      "An editorial published with the trial said the benefit was modest and that the costs and harms of screening needed to be weighed against it.",
+    ]),
+    expect: { article_type: ["NEWS"], status: ["NO_SIGNIFICANT_CONCERNS"], must_not_have_concerns: ["MISLEADING_STATISTIC", "UNSUPPORTED_ASSERTION", "NUMERICAL_INCONSISTENCY"] },
+  },
 ];
 
 for (const c of CASES) {
