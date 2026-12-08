@@ -1,0 +1,41 @@
+{
+  "name": "statistic-without-base-value",
+  "note": "A 42% fall is attributed but the base rate is withheld, so its size cannot be judged (prompt 2.6.0).",
+  "expect": {
+    "article_type": [
+      "NEWS"
+    ],
+    "status": [
+      "REVIEW_RECOMMENDED",
+      "SIGNIFICANT_CONCERNS"
+    ],
+    "must_have_concerns": [
+      "MISLEADING_STATISTIC"
+    ],
+    "must_not_have_concerns": [
+      "UNSUPPORTED_ASSERTION",
+      "SOURCE_CLAIM_MISMATCH"
+    ]
+  },
+  "read_quality": {
+    "thin": false,
+    "chars": 866,
+    "paragraphs": 5
+  },
+  "article": {
+    "schema_version": "1.0",
+    "content_hash": "b5e1961794e2f38e16ee3be0b6b70c1448f59a4962cab2fcbf84db367e446038",
+    "document": {
+      "url": "https://news.example.com/2026/12/apprenticeship-scheme",
+      "domain": "news.example.com",
+      "title": "Apprenticeship scheme cuts youth unemployment by 42%",
+      "author": "Reporter Example",
+      "published_at": "2026-12-05T09:00:00.000Z",
+      "language": "en",
+      "content": "The city's apprenticeship scheme cut youth unemployment by 42% in its first year, the mayor's office said in a statement on Monday.The statement called the fall the largest annual improvement the city has recorded, and said the scheme had placed 1,200 young people with employers since January.A spokesperson for the mayor said the programme was now a model for the region: \"No other city has produced a fall of this size in twelve months.\"Asked for the youth unemployment rate before and after the programme, the mayor's office declined to give either figure. It said the 42% came from its own case records, which begin in 2019.The national youth unemployment rate also fell over the same period, according to the statistics office, which publishes the city's figures only in aggregate. The mayor's office said the national numbers were not comparable with its own.",
+      "truncated": false,
+      "links": [],
+      "images": []
+    }
+  }
+}

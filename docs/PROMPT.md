@@ -2,7 +2,7 @@
 
 Prompt versioning is mandatory.
 
-Current version: 2.5.0 (`PROMPT_VERSION` in extension/analysis/prompt.js).
+Current version: 2.6.0 (`PROMPT_VERSION` in extension/analysis/prompt.js).
 Bump it on any wording change; cached results are keyed on it.
 
 ## Input Separation
@@ -139,6 +139,97 @@ model output):
 The first row is the failure the rule targets; the second and third are
 the false positives it is written to avoid.
 
+## Misleading statistics (2.6.0)
+
+Question 6 used to be one line: "Are statistics presented consistently
+and without misleading comparison?" `MISLEADING_STATISTIC` (MODERATE)
+existed in the schema, but nothing in the prompt asked for it, so it was
+as dormant as `SOURCE_CLAIM_MISMATCH` was before 2.5.
+
+2.6.0 replaces the line with the presentation mechanisms that are
+visible in the article's own numbers, and says which code to use:
+
+1. **No base value.** A risk or change offered as the measure of
+   something important ("risk halved", "cases down 40%") whose absolute
+   sizes or starting value appear nowhere, so the reader cannot judge how
+   large it is.
+2. **No reference class.** A rate, share or ratio with no "per what, out
+   of how many, for which group, over which period".
+3. **A comparison that is not comparable.** Groups, definitions or
+   periods the article's own text shows differ, or a change measured
+   from a value the article itself calls unusual, or two points read as
+   a trend.
+4. **Significance read as size or certainty.** A difference presented as
+   proof or as important while the article itself reports a small
+   sample, a wide margin of error or a non-significant result — or a
+   non-significant result reported as "no effect".
+
+The guard is the same as everywhere else: a figure from a named source is
+not a concern by itself, a plain percentage change ("shares rose 3%") is
+not a concern by itself, and where the text gives no basis for checking a
+number the model says nothing. The concern is only the presentation, not
+the truth of the figure. When the article's own figures contradict each
+other, the code is `NUMERICAL_INCONSISTENCY` (SIGNIFICANT, question 2),
+not `MISLEADING_STATISTIC`; the prompt now states that boundary. `gap`
+names the mechanism and the numbers, as it already does for
+`SOURCE_CLAIM_MISMATCH`.
+
+Why these four and not a general "check the statistics" instruction:
+each is a documented way that accurate numbers mislead readers.
+
+- **Relative vs absolute risk.** In a review of the evidence, relative
+  risk reductions lead people to systematically overestimate treatment
+  effects; "mammography reduces the risk of dying from breast cancer by
+  about 20%" means about 5 in 1,000 instead of 4 in 1,000. Gigerenzer,
+  Gaissmaier, Kurz-Milcke, Schwartz & Woloshin, "Helping Doctors and
+  Patients Make Sense of Health Statistics", *Psychological Science in
+  the Public Interest* 8(2), 2007,
+  <https://journals.sagepub.com/doi/10.1111/j.1539-6053.2008.00033.x>
+  (checked 2026-12-08).
+- **Reference class and denominator.** Poorly presented risk statements
+  are hard to read because they leave unclear which class of events the
+  percentage refers to; natural frequencies and a consistent denominator
+  are the transparent alternatives. Gigerenzer & Edwards, "Simple tools
+  for understanding risks: from innumeracy to insight", *BMJ*
+  327:741-744, 2003, <https://pmc.ncbi.nlm.nih.gov/articles/PMC200816/>
+  (checked 2026-12-08).
+- **Significance is not size or importance.** "A p-value, or statistical
+  significance, does not measure the size of an effect or the
+  importance of a result", and a large p-value is not evidence for the
+  null. ASA Statement on Statistical Significance and P-Values,
+  Wasserstein & Lazar, *The American Statistician* 70(2), 2016,
+  <https://www.amstat.org/asa/files/pdfs/p-valuestatement.pdf>
+  (checked 2026-12-08).
+- **Change measured from an unusual baseline.** Regression to the mean
+  "can make natural variation in repeated data look like real change",
+  most visibly when follow-up is examined on a subgroup selected by its
+  baseline value. Barnett, van der Pols & Dobson, "Regression to the
+  mean: what it is and how to deal with it", *International Journal of
+  Epidemiology* 34(1), 2005, <https://pubmed.ncbi.nlm.nih.gov/15333621/>
+  (checked 2026-12-08).
+
+Hand-written examples of the intended difference (illustrations, not
+model output):
+
+| Article | Before 2.6.0 | With 2.6.0 |
+|---|---|---|
+| "The mayor's office said the scheme cut youth unemployment by 42% in its first year. Asked for the rate before and after, it declined to give either." | The figure is clearly attributed, so the claim is ATTRIBUTED and nothing asks how large 42% is: NO_SIGNIFICANT_CONCERNS. | `MISLEADING_STATISTIC` on the claim; `gap`: "no base value: 42% of which starting rate, for which group". Status REVIEW_RECOMMENDED. |
+| "Deaths fell from 5 in 1,000 to 4 in 1,000, a 20% reduction, the study reports." | No concern. | No concern: the relative figure comes with its absolute sizes and its reference class. |
+| "After the record 2024 outbreak, cases fell 40% in 2025, showing the campaign is working." | The fall is a plain number and the wording is the article's own conclusion; nothing asks about the baseline. | `MISLEADING_STATISTIC`; `gap`: "measured from a baseline the article itself calls a record; two points only". |
+| "The statistics office said unemployment fell to 4.1% in November." | No concern. | No concern: a named source and a single figure with a reference class; no comparison is made. |
+| "The company's shares rose 3% after the report was published." | No concern. | No concern: a plain percentage change the article reports as a fact; nothing rests on its size. |
+
+The first row is the failure 2.6.0 targets; the second and fourth are
+the false positives it is written to avoid, the third is the case the
+pre-2.6 prompt could only reach by accident, and the fifth is the
+over-warning the word "statistic" invites.
+
+Cost: the system prompt grows from 14,251 to 15,695 characters
+(+1,444, ~10%, roughly +360 input tokens per analysis). No schema change:
+the concern code, its MODERATE severity and the validator are unchanged,
+so cached 2.5.0 results stay valid and are labelled with their own
+prompt version.
+
 ## Token discipline (2.0.0)
 
 Every fact is requested once, on the claim: support, evidence type,
@@ -153,6 +244,14 @@ the output characters versus schema 1.2.
 
 ## Changelog
 
+- 2.6.0 - misleading statistics: question 6 now names the presentation
+  mechanisms visible in the article's own numbers (relative change with
+  no base value, a rate with no reference class, a comparison the text
+  shows is not comparable or starts from an unusual value, significance
+  read as size or certainty) and asks for MISLEADING_STATISTIC with the
+  mechanism in `gap`. NUMERICAL_INCONSISTENCY stays the code for the
+  article's own figures contradicting each other; a figure from a named
+  source with no way to check it is still not a concern.
 - 2.5.0 - citation fidelity: question 3 now asks whether the article's
   own description of a cited source supports the claim attributed to
   it, and names SOURCE_CLAIM_MISMATCH (SIGNIFICANT) for a description

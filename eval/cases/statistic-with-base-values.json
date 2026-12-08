@@ -1,0 +1,38 @@
+{
+  "name": "statistic-with-base-values",
+  "note": "The same kind of relative figure with its absolute sizes and reference class: stays green (prompt 2.6.0 false-positive guard).",
+  "expect": {
+    "article_type": [
+      "NEWS"
+    ],
+    "status": [
+      "NO_SIGNIFICANT_CONCERNS"
+    ],
+    "must_not_have_concerns": [
+      "MISLEADING_STATISTIC",
+      "UNSUPPORTED_ASSERTION",
+      "NUMERICAL_INCONSISTENCY"
+    ]
+  },
+  "read_quality": {
+    "thin": false,
+    "chars": 871,
+    "paragraphs": 6
+  },
+  "article": {
+    "schema_version": "1.0",
+    "content_hash": "4d32275e52b4b7264941543e3047c43f1e788a3d0eecf7ecd1acc8b705e898fd",
+    "document": {
+      "url": "https://news.example.com/2026/12/screening-deaths",
+      "domain": "news.example.com",
+      "title": "Trial reports 20% fewer cancer deaths with screening",
+      "author": "Reporter Example",
+      "published_at": "2026-12-04T09:00:00.000Z",
+      "language": "en",
+      "content": "Deaths from the cancer fell from 5 in 1,000 participants to 4 in 1,000 over ten years, a 20% reduction, the trial's authors reported on Thursday.The trial followed 40,000 people aged 50 to 69 for a decade, half of them invited for screening and half given usual care.The authors said the absolute difference was one death per 1,000 participants over ten years and that the finding applied to the age group studied.Screening carries its own harms: the trial recorded more false positives in the screened group, and 12% of screened participants had at least one recall for further tests.The trial's lead author said the result should not be read as a reason to extend screening to younger age groups, which the study did not include.An editorial published with the trial said the benefit was modest and that the costs and harms of screening needed to be weighed against it.",
+      "truncated": false,
+      "links": [],
+      "images": []
+    }
+  }
+}

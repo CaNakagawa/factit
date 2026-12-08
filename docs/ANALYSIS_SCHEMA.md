@@ -40,7 +40,7 @@ generated twice.
   "framing": { "detected": false, "type": null, "strength": null, "confidence": 0.0, "observations": [] },
   "summary": "",
   "meta": {
-    "provider": "", "model": "", "prompt_version": "2.5.0", "schema_version": "2.4",
+    "provider": "", "model": "", "prompt_version": "2.6.0", "schema_version": "2.4",
     "analyzed_at": "<ISO 8601>", "content_hash": "<sha256>", "truncated_input": false,
     "finish": "stop", "usage": { "input_tokens": 0, "output_tokens": 0 } | null,
     "validation_issues": [], "migrated_from": null | "1.0" | "1.1" | "1.2" | "2.0"
@@ -159,6 +159,17 @@ condition), says the opposite, or the claim adds more than the
 description supports. Only that description is judged; a source merely
 named without being described is ordinary attributed reporting, not a
 mismatch, and nothing is inferred about the source itself.
+
+`MISLEADING_STATISTIC` (prompt 2.6.0) is about presentation, not truth: a
+figure is not a concern because the article fails to explain its method.
+It applies when the article's own numbers are readable in a way that
+misleads — a risk or change offered as the measure of something important
+with no base value, a rate with no reference class (per what, out of how
+many, for which group, over which period), a comparison the text itself
+shows is not comparable or that starts from a value it calls unusual, or
+significance treated as size or certainty. When the article's own figures
+contradict each other, the code is `NUMERICAL_INCONSISTENCY`, which is
+SIGNIFICANT.
 
 ## Article profile (2.4, ADR-015)
 

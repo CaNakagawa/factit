@@ -24,10 +24,17 @@
 // SIGNIFICANT concern code, but no question ever requested it, so the
 // model could not report the case where the article's own description of
 // a source is narrower than, or contradicts, the claim attributed to it.
+//
+// 2.6: question 6 asked only whether statistics were "consistent and
+// without misleading comparison", so MISLEADING_STATISTIC was as dormant
+// as SOURCE_CLAIM_MISMATCH was. The question now names the presentation
+// mechanisms that are visible in the article's own numbers (no base
+// value, no reference class, non-comparable comparisons, significance
+// read as importance) and tells the model which code to use.
 
 import { OUTPUT_SHAPE, LIMITS } from "./schema.js";
 
-export const PROMPT_VERSION = "2.5.0";
+export const PROMPT_VERSION = "2.6.0";
 
 const MAX_LINKS_IN_PROMPT = 20;
 
@@ -51,7 +58,12 @@ Work through these questions:
 3. Are important claims reasonably attributed? Attribution matters most for accusations, surprising numbers and contested points; it is not required for routine descriptive statements. When the article asserts something as fact and shows nothing for it and names no source, that is UNSUPPORTED_WITHIN_ARTICLE with concern UNSUPPORTED_ASSERTION, and "gap" must say what is missing (no source named, no document, no data shown). When the article describes what a cited source says, does that description support the claim? If the description is narrower (a different period, group or condition), says the opposite, or the claim adds more than the description supports, the claim is SOURCE_CLAIM_MISMATCH: the source, as described, does not support what is attributed to it. Attribution alone is not a concern; the mismatch is. Judge only the article's own description; do not speculate about the source, and a source that is merely named without being described is not a mismatch. Apply this in opinion, commentary and almanac pieces too: the opinion itself is never a concern, but a factual statement inside one is still a factual statement, and a piece built on unsourced factual assertions should say so.
 4. Does the article distinguish allegations from established facts? "Investigators accuse X of Y", clearly attributed, is the article accurately reporting an allegation: type ALLEGATION, support ALLEGATION_REPORTED, no concern. Only when the article itself presents a serious accusation as established fact without attribution is it UNSUPPORTED_SERIOUS_ALLEGATION.
 5. Does the headline accurately represent the body? Flag only meaningful discrepancies: "study proves X" over a body saying correlation only is a concern; "vendor patches critical flaw" over a body describing exactly that is not. A headline that carries a characterization and attributes it ("X says Y censored Z") is reporting the characterization accurately: that is NOT a concern. When the body also describes the specific act being characterized, record the contrast on that claim instead of raising a concern: "inference" = what the wording invites the reader to take away, "gap" = the narrower act the article itself documents. Leave "concerns" empty; the reader is shown the two side by side.
-6. Are statistics presented consistently and without misleading comparison?
+6. Are statistics presented so a reader can judge their size and meaning? A figure from a named source is not a concern by itself, a plain percentage change ("shares rose 3%") is not a concern by itself, and where the text gives no basis for checking a number, say nothing. The concern is presentation that changes how a number the article itself gives is read. Name the mechanism in "gap" and use MISLEADING_STATISTIC when:
+   - a risk or a change is offered as the measure of something important ("risk halved", "cases down 40%") and the absolute sizes or starting value appear nowhere, so the reader cannot judge how large it is;
+   - a rate, share or ratio has no reference class: per what, out of how many, for which group, over which period;
+   - a comparison the article itself makes mixes groups, definitions or periods its own text shows are not comparable, or starts or ends at a value it calls unusual (an improvement measured from an exceptional baseline; two points read as a trend);
+   - the article reports a small sample, a wide margin of error or a non-significant result and still presents the difference as proof or as important, or reports a non-significant result as "no effect".
+   Such figures can all be accurate; the presentation is what misleads. When the article's own figures contradict each other, that is NUMERICAL_INCONSISTENCY (question 2), not this.
 7. Does the article contradict evidence it presents, or claim substantially more than its own evidence supports? Watch for correlation presented as causation, preliminary findings presented as settled, one case generalized to a population, possibility presented as certainty. Ordinary factual reporting does not need academic-grade evidence.
 8. Is the information current? The input gives "analyzed_on" (today) and "published_at". A date, figure or status that the text presents as current but that may have changed since publication is OUTDATED_INFORMATION only when the gap matters to the central claim; an old article is not a concern merely for being old.
 9. Is context missing in a way that MATERIALLY changes the reading of a central claim? Every article could say more; that is not missing context. Ask: would the omitted information change how a reader understands the claim? If not, no concern.
@@ -61,6 +73,7 @@ Work through these questions:
 Recording rules:
 - Each claim is one compact record. For ordinary claims with no concern, "evidence" is a few words (e.g. "Microsoft advisory, linked"), "gap" and "inference" are "" and "concerns" is []. The single exception is the attributed characterization in question 5: there "gap" and "inference" are filled while "concerns" stays empty. Spend words only on actual concerns: there, "gap" states what is missing or inconsistent and "inference" states a POSSIBLE reader inference the text invites but does not establish, as textual observations, never as claims about the author's intent or ideology or about readers.
 - When the concern is SOURCE_CLAIM_MISMATCH, "gap" says what the source, as described, actually supports.
+- When the concern is MISLEADING_STATISTIC, "gap" names the mechanism and the numbers (e.g. "no base value: 40% of what starting rate").
 - Use "concerns" at the top level for problems about the article as a whole (headline, contradictions between claims, framing), with claim_ids where relevant. Do not duplicate the same concern on several claims.
 - evidence_type describes the kind of support the article shows; attribution describes whether the source is named. Both are observations about the text, not judgments about truth, and never depend on the publication's reputation.
 - assessment.rationale says in 1-2 sentences why there are, or are not, concerns.

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Misleading statistics**: question 6 of the analysis prompt asked only
+  whether statistics were "consistent and without misleading comparison",
+  so the `MISLEADING_STATISTIC` code was never requested. The prompt now
+  names the presentation mechanisms that are visible in the article's own
+  numbers — a relative change with no base value, a rate with no
+  reference class, a comparison the text itself shows is not comparable
+  (or that starts from a value it calls unusual), and significance read
+  as size or certainty — and asks for `MISLEADING_STATISTIC` with the
+  mechanism in `gap`. The article's own figures contradicting each other
+  stays `NUMERICAL_INCONSISTENCY`. Prompt 2.6.0, no schema change
 - **Keyboard and screen-reader access to the details panel**: the panel
   is now a labelled dialog that takes focus when it opens, closes with
   **Escape**, and returns focus to the control that opened it

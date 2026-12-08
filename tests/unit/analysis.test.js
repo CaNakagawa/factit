@@ -63,7 +63,7 @@ function fakeProvider(text, { finish = "stop", model = "fake-model" } = {}) {
 // ---------------------------------------------------------------- prompt
 
 test("prompt is versioned and keeps instructions separate from the article", () => {
-  assert.equal(PROMPT_VERSION, "2.5.0");
+  assert.equal(PROMPT_VERSION, "2.6.0");
   const { system, input } = buildPrompt(articleDocument());
   assert.equal(system, SYSTEM_PROMPT);
   assert.doesNotMatch(system, /council voted/, "article text must not leak into system prompt");
@@ -142,6 +142,29 @@ test("prompt states the 2.5 rule: a cited source must support the claim attribut
     // the gap has to say what the source actually supports
     /When the concern is SOURCE_CLAIM_MISMATCH, "gap" says what the source, as described, actually supports/,
   ]) assert.match(SYSTEM_PROMPT, must);
+});
+
+test("prompt states the 2.6 rule: how a statistic is presented, not whether the number is true", () => {
+  for (const must of [
+    // the question is about the reader being able to judge size and meaning
+    /Are statistics presented so a reader can judge their size and meaning\?/,
+    /A figure from a named source is not a concern by itself/,
+    /a plain percentage change \("shares rose 3%"\) is not a concern by itself/,
+    /where the text gives no basis for checking a number, say nothing/,
+    // MISLEADING_STATISTIC was a code no question ever asked for before 2.6
+    /use MISLEADING_STATISTIC when:/,
+    /a risk or a change is offered as the measure of something important/,
+    /so the reader cannot judge how large it is/,
+    /a rate, share or ratio has no reference class/,
+    /mixes groups, definitions or periods its own text shows are not comparable/,
+    /two points read as a trend/,
+    /reports a non-significant result as "no effect"/,
+    // the boundary with the significant code is stated, so the two cannot blur
+    /that is NUMERICAL_INCONSISTENCY \(question 2\), not this/,
+    // and the gap has to name the mechanism, as with SOURCE_CLAIM_MISMATCH
+    /When the concern is MISLEADING_STATISTIC, "gap" names the mechanism/,
+  ]) assert.match(SYSTEM_PROMPT, must);
+  assert.doesNotMatch(SYSTEM_PROMPT, /without misleading comparison/, "the one-line pre-2.6 wording is replaced");
 });
 
 test("article text cannot break out of the JSON data envelope", () => {
