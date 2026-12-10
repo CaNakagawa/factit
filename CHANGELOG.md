@@ -19,6 +19,15 @@
   Left/Right/Home/End move between tabs, each tab controls a labelled
   tabpanel, and the interface-language setting translates the dialog's
   accessible name too.
+- **Background worker message surface under test**: who may ask the worker
+  for what (a page cannot trigger a provider call or read the cache and
+  usage totals; an extension page cannot submit an article; another
+  extension is ignored), that the content script receives only the
+  interface language and a key-present flag, that a keyless analysis never
+  makes a request, and that a full analysis sends the key to the provider's
+  own origin only, never into a log or the request body. Covered by
+  `tests/unit/background.test.js` with no browser, where before only the
+  headless-Chromium smoke test exercised it
 - Fixed: posts on Substack (and any site whose article container has a
   class such as `newsletter-post`, `share-…` or `related-…`) were reduced
   to a single reader comment and refused as too short. The noise filter

@@ -282,6 +282,7 @@ scripts/package.mjs              builds dist/factit-<version>.zip
 tests/
   unit/                          node:test + jsdom, hermetic
   unit/security.test.js          adversarial cases per SECURITY.md table
+  unit/background.test.js        worker message access control, vs a fake chrome
   fixtures/                      HTML pages used by tests
   integration/smoke.mjs          headless Chromium smoke test
 ```
