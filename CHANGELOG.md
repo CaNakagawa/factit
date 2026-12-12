@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **The bar announces its status, not its buttons**: `role="status"` sat on
+  the whole bar, so with its implicit `aria-atomic="true"` every update made
+  a screen reader read the buttons and the label as part of the message
+  ("…Analyze AI preliminary"), and the announcement could move focus to a
+  control. The live region is now the status sentence alone; Analyze, Set up
+  API key, Try again, Retry, Open settings, Details and the AI-preliminary
+  label are siblings after it, still reachable by Tab and unchanged in
+  place. The coloured status dot is marked decorative, because the sentence
+  next to it already states the status in words
 - **Misleading statistics**: question 6 of the analysis prompt asked only
   whether statistics were "consistent and without misleading comparison",
   so the `MISLEADING_STATISTIC` code was never requested. The prompt now

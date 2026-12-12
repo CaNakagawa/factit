@@ -30,9 +30,14 @@ function result(overrides = {}) {
   return base;
 }
 
-// Join element texts with spaces; textContent alone would glue adjacent spans.
-const text = (bar) => [...bar.root.querySelectorAll(".bar > *:not(.main), .main > *")]
-  .map((n) => n.textContent).join(" ").replace(/\s+/g, " ").trim();
+// Join every text node of the bar in document order; textContent alone would
+// glue adjacent spans, and the selectors below must not depend on nesting.
+const text = (bar) => {
+  const walker = dom.window.document.createTreeWalker(bar.root.querySelector(".bar"), dom.window.NodeFilter.SHOW_TEXT);
+  const parts = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) parts.push(node.textContent.trim());
+  return parts.filter(Boolean).join(" ").replace(/\s+/g, " ");
+};
 
 test("status wording is descriptive, never a verdict or a verification demand", () => {
   for (const label of Object.values(D.STATUS_LABEL)) {
@@ -191,4 +196,71 @@ test("without an API key the bar offers setup, not an Analyze that can only fail
   bar.setError({ kind: "config", message: "A base URL is required for this provider." });
   assert.equal(bar.host.dataset.factitState, "error");
   assert.equal(bar.root.querySelector(".text").title, "Analysis failed (config): A base URL is required for this provider.");
+});
+
+// A role="status" container announces its whole contents on every update
+// (implicit aria-atomic="true"), so controls must not live inside it.
+test("the live region announces the status sentence only, never the controls", () => {
+  let analyze = 0;
+  let settings = 0;
+  let details = 0;
+  const bar = createTopBar({ onAnalyze: () => analyze++, onOpenSettings: () => settings++, onDetails: () => details++ });
+  const region = bar.root.querySelector('[role="status"]');
+  assert.ok(region, "the bar has a live region");
+  assert.equal(region.getAttribute("aria-live"), "polite");
+  assert.equal(region.getAttribute("aria-atomic"), "true");
+  assert.ok(bar.root.querySelector(".bar").contains(region), "the live region is inside the bar");
+  assert.equal(bar.root.querySelector(".bar").getAttribute("role"), null, "no second, wider live region around the controls");
+
+  const states = [
+    ["idle", () => bar.setIdle(), /Not analyzed/],
+    ["loading", () => bar.setLoading(), /Analyzing/],
+    ["needs-key", () => bar.setNeedsKey(), /Add your API key/],
+    ["no-article", () => bar.setNoArticle(), /No article detected/],
+    ["too-short", () => bar.setTooShort(), /Not enough of the article was read/],
+    ["result", () => bar.setResult(result()), /No significant concerns/],
+    ["error", () => bar.setError({ kind: "rate_limit", message: "Too many requests." }), /Analysis failed \(rate_limit\): Too many requests\./],
+  ];
+  for (const [state, apply, expected] of states) {
+    apply();
+    assert.equal(bar.root.querySelector('[role="status"]'), region, `${state}: the live region persists across updates`);
+    assert.match(region.textContent, expected, `${state}: the sentence is announced`);
+    assert.equal(region.querySelectorAll("button").length, 0, `${state}: no button inside the live region`);
+    assert.equal(region.querySelectorAll("button, a, input, select, textarea, [tabindex]").length, 0, `${state}: nothing focusable inside the live region`);
+    assert.equal(region.getAttribute("role"), "status", `${state}: the region keeps its role`);
+  }
+
+  // Every control of the bar is reachable and still outside the announcement.
+  bar.setResult(result());
+  const regionText = region.textContent;
+  assert.doesNotMatch(regionText, /AI preliminary · not externally verified|Details/);
+  const outside = [...bar.root.querySelectorAll(".bar button")].filter((b) => !region.contains(b));
+  assert.equal(outside.length, bar.root.querySelectorAll(".bar button").length, "all buttons sit outside the live region");
+  assert.deepEqual(outside.map((b) => b.textContent), ["Details", "✕"]);
+  assert.match(text(bar), /No significant concerns.*AI preliminary · not externally verified.*Details/, "the translated label and control still render");
+  outside[0].click();
+  assert.equal(details, 1);
+  assert.match(text(bar), /No significant concerns/, "a click on Details does not change the status");
+
+  bar.setIdle();
+  assert.match(text(bar), /Not analyzed.*Analyze.*AI preliminary/, "idle keeps its wording and Analyze control");
+  assert.equal(analyze, 0, "rendering never runs an analysis");
+  bar.setNeedsKey();
+  bar.root.querySelector(".bar button:not(.close)").click();
+  assert.equal(settings, 1);
+});
+
+test("the status dot is decorative: the words carry the status, the colour does not", () => {
+  const bar = createTopBar();
+  const r = result();
+  bar.setResult(r);
+  const dot = bar.root.querySelector(".dot");
+  assert.equal(dot.getAttribute("aria-hidden"), "true", "the colour dot is not announced as an element of the message");
+  assert.match(dot.title, /not a statement that the article is true/, "the meaning stays available on hover");
+  assert.equal(dot.title, D.status(r).meaning);
+  assert.match(bar.root.querySelector('[role="status"]').textContent, /No significant concerns/, "the status is still readable as words");
+
+  // With no claims the label states the situation in words instead of a colour.
+  bar.setResult(result({ claims: [] }));
+  assert.match(bar.root.querySelector('[role="status"]').textContent, /No verifiable claims found/);
 });
