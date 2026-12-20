@@ -39,6 +39,9 @@
     }
     .brand { font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
     .main { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+    /* The live region (below) wraps only the status sentence. Prefixed so it
+       cannot reach the panel's own .status row in the same shadow root. */
+    .bar .status { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .label { flex: none; }
     .muted { color: #9aa5b1; }
@@ -115,7 +118,8 @@
     shadow.append(style);
 
     const bar = el("div", "bar");
-    bar.setAttribute("role", "status");
+    // No role on the bar itself: role="status" sits on the statusRegion
+    // inside .main, so the controls are not part of the announcement.
     // In the result state the whole bar (except buttons) opens the details.
     bar.addEventListener("click", (event) => {
       if (host.dataset.factitState !== "result" || !handlers.onDetails) return;
@@ -123,6 +127,16 @@
       handlers.onDetails();
     });
     const main = el("div", "main");
+    // The live region holds the status sentence and nothing else. A
+    // role="status" container announces its whole contents on every update
+    // (aria-atomic), so a button kept inside it would be read out as part of
+    // each message and could take focus from a status change (WAI-ARIA 1.2
+    // status role; WCAG technique ARIA22). The controls are siblings after it.
+    const statusRegion = el("span", "status");
+    statusRegion.setAttribute("role", "status");
+    statusRegion.setAttribute("aria-live", "polite");
+    statusRegion.setAttribute("aria-atomic", "true");
+    main.append(statusRegion);
     const close = el("button", "close", "✕");
     close.title = t("Hide Fact It on this page");
     close.setAttribute("aria-label", t("Hide Fact It bar"));
@@ -132,8 +146,11 @@
     (document.documentElement || document.body).append(host);
     pushPageDown();
 
-    function render(state, ...nodes) {
-      main.replaceChildren(...nodes);
+    // statusNodes are announced (the live region); controlNodes are rendered
+    // after it and stay outside the announcement.
+    function render(state, statusNodes, controlNodes = []) {
+      statusRegion.replaceChildren(...statusNodes);
+      main.replaceChildren(statusRegion, ...controlNodes);
       host.dataset.factitState = state;
     }
 
@@ -149,25 +166,24 @@
 
       setIdle() {
         render("idle",
-          el("span", "text muted", t("Not analyzed")),
-          actionButton(t("Analyze"), handlers.onAnalyze),
-          el("span", "tag", t("AI preliminary")));
+          [el("span", "text muted", t("Not analyzed"))],
+          [actionButton(t("Analyze"), handlers.onAnalyze), el("span", "tag", t("AI preliminary"))]);
       },
 
       setLoading() {
-        render("loading", el("span", "spinner"), el("span", "text muted", t("Analyzing…")));
+        render("loading", [el("span", "spinner"), el("span", "text muted", t("Analyzing…"))]);
       },
 
       // No API key saved yet: offer the setup instead of an Analyze that
       // can only fail.
       setNeedsKey() {
         render("needs-key",
-          el("span", "text muted", t("Add your API key to analyze this page")),
-          actionButton(t("Set up API key"), handlers.onOpenSettings));
+          [el("span", "text muted", t("Add your API key to analyze this page"))],
+          [actionButton(t("Set up API key"), handlers.onOpenSettings)]);
       },
 
       setNoArticle() {
-        render("no-article", el("span", "text muted", t("No article detected on this page")));
+        render("no-article", [el("span", "text muted", t("No article detected on this page"))]);
       },
 
       // The page was read but there is not enough article text to analyze
@@ -175,8 +191,8 @@
       setTooShort() {
         render(
           "too-short",
-          el("span", "text muted", t("Not enough of the article was read to analyze it. Wait for the page to finish loading.")),
-          actionButton(t("Try again"), handlers.onAnalyze),
+          [el("span", "text muted", t("Not enough of the article was read to analyze it. Wait for the page to finish loading."))],
+          [actionButton(t("Try again"), handlers.onAnalyze)],
         );
       },
 
@@ -194,6 +210,10 @@
         const dot = el("span", "dot");
         dot.style.background = color;
         dot.title = st.meaning;
+        // Decorative (WCAG 1.4.1): the label states the status in words, so
+        // colour is never the only cue, and an aria-atomic live region would
+        // otherwise announce the dot as an extra element of every message.
+        dot.setAttribute("aria-hidden", "true");
 
         const label = n.total === 0 ? t("No verifiable claims found") : text.label;
         let detail = n.total === 0 ? t("{word} confidence", { word: d.confidenceWord(result.assessment.confidence) }) : text.detail;
@@ -201,11 +221,12 @@
 
         const labelNode = el("span", "text label", label);
         labelNode.style.color = n.total === 0 ? "" : color;
-        const nodes = [dot, labelNode];
-        if (detail) nodes.push(el("span", "text muted detail", detail));
-        nodes.push(el("span", "tag long", PRELIMINARY_LABEL()));
-        if (handlers.onDetails) nodes.push(actionButton(t("Details"), handlers.onDetails));
-        render("result", ...nodes);
+        const statusNodes = [dot, labelNode];
+        if (detail) statusNodes.push(el("span", "text muted detail", detail));
+        // Standing label and the Details control: not part of the update.
+        const controlNodes = [el("span", "tag long", PRELIMINARY_LABEL())];
+        if (handlers.onDetails) controlNodes.push(actionButton(t("Details"), handlers.onDetails));
+        render("result", statusNodes, controlNodes);
         bar.style.cursor = handlers.onDetails ? "pointer" : "";
       },
 
@@ -222,13 +243,13 @@
         const textNode = el("span", "text", full);
         // The bar truncates long messages; the full text stays reachable.
         textNode.title = full;
-        const nodes = [textNode];
+        const controlNodes = [];
         if (kind === "config" || kind === "auth") {
-          nodes.push(actionButton(t("Open settings"), handlers.onOpenSettings));
+          controlNodes.push(actionButton(t("Open settings"), handlers.onOpenSettings));
         } else if (kind !== "extension_reloaded") {
-          nodes.push(actionButton(t("Retry"), handlers.onAnalyze));
+          controlNodes.push(actionButton(t("Retry"), handlers.onAnalyze));
         }
-        render("error", ...nodes);
+        render("error", [textNode], controlNodes);
       },
 
       dismiss() {
