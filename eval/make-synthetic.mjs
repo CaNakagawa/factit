@@ -92,6 +92,32 @@ const CASES = [
     ]),
     expect: { article_type: ["NEWS"], status: ["NO_SIGNIFICANT_CONCERNS"], must_not_have_concerns: ["MISLEADING_STATISTIC", "UNSUPPORTED_ASSERTION", "NUMERICAL_INCONSISTENCY"] },
   },
+  {
+    name: "invalid-citation",
+    note: "The article's 2024 budget report links to an address path plainly saying 2023 (prompt 2.7.0).",
+    url: "https://news.example.com/2026/12/district-repairs",
+    html: page("en", "District says school repairs rose 12% last year", "Reporter Example", "2026-12-10T09:00:00Z", [
+      "The district's 2024 annual budget report, <a href=\"https://district.example.gov/budgets/2023/annual-report.pdf\">posted this week</a>, says spending on school repairs rose 12% last year.",
+      "The report puts the increase at 4.2 million dollars over the previous year, with most of the money going to roof repairs and heating systems at three primary schools.",
+      "A district spokesperson said the work was delayed from 2023 and that the 2024 figure includes projects approved in both years.",
+      "The school board approved the budget in June. Two board members said they had asked for a breakdown by school but had not received one before the vote.",
+      "The district's finance office did not respond to a request for comment on the figures. The full budget is scheduled to be presented at a public meeting next month.",
+    ]),
+    expect: { article_type: ["NEWS"], status: ["SIGNIFICANT_CONCERNS"], must_have_concerns: ["INVALID_CITATION"], must_not_have_concerns: ["UNSUPPORTED_ASSERTION", "SOURCE_CLAIM_MISMATCH"] },
+  },
+  {
+    name: "citation-link-consistent",
+    note: "Citation matches its link; a homepage link and an opaque summary path are not invalid citations (prompt 2.7.0 false-positive guard).",
+    url: "https://news.example.com/2026/12/care-home-report",
+    html: page("en", "Inspectorate finds urgent repairs needed at 14 care homes", "Reporter Example", "2026-12-09T09:00:00Z", [
+      "The inspectorate's 2023 annual report found that 14 of the 60 care homes inspected needed urgent repairs, according to <a href=\"https://inspectorate.example.gov/reports/2023/annual-report\">the report</a> released on Tuesday.",
+      "The <a href=\"https://inspectorate.example.gov/\">inspectorate</a> said the findings covered inspections carried out between January and November 2023.",
+      "Inspectors found leaking roofs at nine homes and faulty heating systems at five. The report says the owners of all affected homes have submitted repair plans.",
+      "A <a href=\"https://inspectorate.example.gov/files/4821a7\">summary of the findings</a> was published alongside the report, listing the homes by region.",
+      "The minister responsible for care said the government would review the repair plans in the spring. The inspectorate said it would publish a follow-up report later in 2024.",
+    ]),
+    expect: { article_type: ["NEWS"], status: ["NO_SIGNIFICANT_CONCERNS"], must_not_have_concerns: ["INVALID_CITATION", "SOURCE_CLAIM_MISMATCH", "UNSUPPORTED_ASSERTION"] },
+  },
 ];
 
 for (const c of CASES) {

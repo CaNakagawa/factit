@@ -1,0 +1,45 @@
+{
+  "name": "invalid-citation",
+  "note": "The article's 2024 budget report links to an address path plainly saying 2023 (prompt 2.7.0).",
+  "expect": {
+    "article_type": [
+      "NEWS"
+    ],
+    "status": [
+      "SIGNIFICANT_CONCERNS"
+    ],
+    "must_have_concerns": [
+      "INVALID_CITATION"
+    ],
+    "must_not_have_concerns": [
+      "UNSUPPORTED_ASSERTION",
+      "SOURCE_CLAIM_MISMATCH"
+    ]
+  },
+  "read_quality": {
+    "thin": false,
+    "chars": 717,
+    "paragraphs": 5
+  },
+  "article": {
+    "schema_version": "1.0",
+    "content_hash": "45fd17fa1133db1303a0abe6930ad679b6685d60715c8ccc4d28e559980af833",
+    "document": {
+      "url": "https://news.example.com/2026/12/district-repairs",
+      "domain": "news.example.com",
+      "title": "District says school repairs rose 12% last year",
+      "author": "Reporter Example",
+      "published_at": "2026-12-10T09:00:00.000Z",
+      "language": "en",
+      "content": "The district's 2024 annual budget report, posted this week, says spending on school repairs rose 12% last year.The report puts the increase at 4.2 million dollars over the previous year, with most of the money going to roof repairs and heating systems at three primary schools.A district spokesperson said the work was delayed from 2023 and that the 2024 figure includes projects approved in both years.The school board approved the budget in June. Two board members said they had asked for a breakdown by school but had not received one before the vote.The district's finance office did not respond to a request for comment on the figures. The full budget is scheduled to be presented at a public meeting next month.",
+      "truncated": false,
+      "links": [
+        {
+          "href": "https://district.example.gov/budgets/2023/annual-report.pdf",
+          "text": "posted this week"
+        }
+      ],
+      "images": []
+    }
+  }
+}

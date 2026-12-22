@@ -2,7 +2,7 @@
 
 Prompt versioning is mandatory.
 
-Current version: 2.6.0 (`PROMPT_VERSION` in extension/analysis/prompt.js).
+Current version: 2.7.0 (`PROMPT_VERSION` in extension/analysis/prompt.js).
 Bump it on any wording change; cached results are keyed on it.
 
 ## Input Separation
@@ -230,6 +230,89 @@ the concern code, its MODERATE severity and the validator are unchanged,
 so cached 2.5.0 results stay valid and are labelled with their own
 prompt version.
 
+## Citation identity (2.7.0)
+
+`INVALID_CITATION` (SIGNIFICANT) has been in the schema since 2.1, but no
+question asked for it: question 3 checked what a cited source is said to
+support (2.5), not whether the citation the article gives is the one it
+says it is. 2.7.0 adds that check to question 3.
+
+The prompt asks the model to compare the article's own words about a
+citation (its year, author, organization, title or document type) with
+the link the article gives for it: the link's visible text, or an
+address path that plainly names the document or its kind. When the two
+state a different answer for the same citation, the claim carries
+`INVALID_CITATION` and `gap` names both sides. The prompt limits this:
+
+- never fetch a link or infer a page from its address; an opaque slug or
+  ID proves nothing;
+- a homepage, summary, secondary report, short link or moved page is not
+  an invalid citation by itself (a link need not be the primary document
+  to be a legitimate reference);
+- the input's `links` list may be incomplete; a missing link is not an
+  invalid citation;
+- it is the citation's identity, not the source's content: when the
+  article's description of what the source says does not support the
+  claim, the code stays `SOURCE_CLAIM_MISMATCH`.
+
+Why this is worth a question:
+
+- Citation markers are credibility cues in their own right. In a study of
+  2,828 health newswire articles citing peer-reviewed research, the
+  authors treat a hyperlink's existence as a credibility marker and find
+  7.39% of claim-abstract pairs unsupported by the cited abstract (a
+  further 53.69% uncertain) even though the articles explicitly cite the
+  research. A citation whose own identifying details visibly contradict
+  the link is a concrete, text-internal error, not a judgement about the
+  source. Zuo, Mathur, Kela, Salek Faramarzi & Banerjee, "Beyond belief:
+  a cross-genre study on perception and validation of health information
+  online", Int. J. Data Sci. Anal. 13:299-314 (2022),
+  <https://doi.org/10.1007/s41060-022-00310-7> (checked 2026-12-22).
+- Fact-checking standards require sources in enough detail to replicate:
+  "identifies the source of all significant evidence used in their fact
+  checks, providing relevant links where the source is available online,
+  in such a way that users can replicate their work". An article whose
+  own citation and link disagree fails that test on its face. IFCN Code
+  of Principles, commitment to Standards and Transparency of Sources,
+  <https://ifcncodeofprinciples.poynter.org/know-more/the-commitments-of-the-code-of-principles>
+  (checked 2026-12-22).
+- Links and prose need not match perfectly, so this must stay narrow. A
+  content analysis of six Belgian news sites found links and mentioned
+  sources do not overlap completely and most links do not point to
+  primary sources per se: a secondary, generic or missing link is common
+  and not a concern by itself. De Maeyer, "Citation Needed:
+  Investigating the use of hyperlinks to display sources in news
+  stories", Journalism Practice 8(5):532-541 (2014),
+  <https://doi.org/10.1080/17512786.2014.894329> (checked 2026-12-22).
+- Objective citation-detail errors are not exotic: in a survey of 4,800
+  sources cited in 14 newspapers, 61% of stories contained an error and
+  misquotation accounted for 20% of objective errors, with incorrect
+  numbers among the leading factual errors. Maier, "Accuracy Matters: A
+  Cross-Market Assessment of Newspaper Error and Credibility",
+  Journalism & Mass Communication Quarterly 82(3):533-551 (2005),
+  <https://doi.org/10.1177/107769900508200304> (checked 2026-12-22).
+
+Hand-written examples of the intended difference (illustrations, not
+model output):
+
+| Article | Before 2.7.0 | With 2.7.0 |
+|---|---|---|
+| "The district's 2024 budget report says spending on school repairs rose 12%." Link on "the report": `https://district.example.gov/budgets/2023/annual-report.pdf`. | ATTRIBUTED; no question compares the citation with its link, so NO_SIGNIFICANT_CONCERNS. | `INVALID_CITATION`; `gap`: "article says 2024 budget report; link path says /budgets/2023/". Status SIGNIFICANT_CONCERNS. |
+| "The district's 2024 budget report says spending on school repairs rose 12%." Link on "the report": `https://district.example.gov/budgets/2024/annual-report.pdf`. | No concern. | No concern: citation and link agree. |
+| "The health ministry's 2022 guidance recommends the test." Link on "the ministry": `https://health.example.gov/`. | No concern. | No concern: a homepage is not an invalid citation by itself. |
+| "A 2024 Lancet study found the treatment reduced deaths." Link on "the study": `https://www.thelancet.com/journals/landi/article/PIIS2213-8587/fulltext`. | No concern. | No concern: an opaque article ID says nothing about the year; the model never fetches the link. |
+| "The inspectorate published its full 2023 report." Link on "full 2023 report": `https://inspectorate.example.gov/reports/2023/summary`. | No concern. | `INVALID_CITATION`; `gap`: "article calls it the full report; link path says summary". |
+
+The first row is the failure 2.7.0 targets; the second, third and fourth
+are the false positives it is written to avoid, and the fifth is the
+second text-internal form (a document type the link itself contradicts).
+
+Cost: the system prompt grows from 15,695 to 16,798 characters (+1,103,
+~7%, roughly +275 input tokens per analysis). No schema change: the
+concern code, its SIGNIFICANT severity and the validator are unchanged,
+so cached 2.6.0 results stay valid and are labelled with their own prompt
+version.
+
 ## Token discipline (2.0.0)
 
 Every fact is requested once, on the claim: support, evidence type,
@@ -244,6 +327,15 @@ the output characters versus schema 1.2.
 
 ## Changelog
 
+- 2.7.0 - citation identity: question 3 now also checks the citation
+  against the link the article gives for it. When the article's own
+  words call a source one thing (year, author, organization, title or
+  document type) and the link's visible text or address path plainly
+  says another, the claim carries INVALID_CITATION with the conflict in
+  `gap`. A homepage, summary, secondary report, short link or moved page
+  is not invalid by itself; opaque URLs prove nothing; an absent link is
+  not an error; and a description of what the source says that does not
+  support the claim stays SOURCE_CLAIM_MISMATCH.
 - 2.6.0 - misleading statistics: question 6 now names the presentation
   mechanisms visible in the article's own numbers (relative change with
   no base value, a rate with no reference class, a comparison the text
