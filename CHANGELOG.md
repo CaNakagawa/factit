@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Settings update no longer wipes values left undefined**: `update(patch)`
+  promised that an undefined field keeps the stored value, but spreading the
+  patch let an explicit `undefined` override it, so a patch built with
+  optional fields reset the saved API key to `""` and the provider to the
+  default. Undefined entries and non-object patches are now ignored; an
+  explicit `""` still clears the field, as **Remove key** relies on. Covered
+  by `tests/unit/settings.test.js`
 - **Citation identity**: `INVALID_CITATION` (significant) was in the
   schema from 2.1 but no question asked for it. Question 3 now checks
   the citation against the link the article gives: when the article's

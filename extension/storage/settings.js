@@ -63,10 +63,16 @@ export function createSettingsStore(area = globalThis.chrome?.storage?.local) {
       return sanitizeSettings(stored && stored[STORAGE_KEY]);
     },
 
-    /** Merge a partial update; an undefined apiKey keeps the stored one. */
+    /** Merge a partial update; an undefined field keeps the stored value. */
     async update(patch) {
       const current = await this.get();
-      const next = sanitizeSettings({ ...current, ...(patch || {}) });
+      const changes = {};
+      if (patch && typeof patch === "object") {
+        for (const [key, value] of Object.entries(patch)) {
+          if (value !== undefined) changes[key] = value;
+        }
+      }
+      const next = sanitizeSettings({ ...current, ...changes });
       await area.set({ [STORAGE_KEY]: next });
       return next;
     },
