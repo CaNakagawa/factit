@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Settings update no longer wipes values left undefined**: `update(patch)`
+  promised that an undefined field keeps the stored value, but spreading the
+  patch let an explicit `undefined` override it, so a patch built with
+  optional fields reset the saved API key to `""` and the provider to the
+  default. Undefined entries and non-object patches are now ignored; an
+  explicit `""` still clears the field, as **Remove key** relies on. Covered
+  by `tests/unit/settings.test.js`
 - **The bar announces its status, not its buttons**: `role="status"` sat on
   the whole bar, so with its implicit `aria-atomic="true"` every update made
   a screen reader read the buttons and the label as part of the message

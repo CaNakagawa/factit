@@ -41,6 +41,46 @@ test("update merges, keeps the key when the patch omits it, and persists", async
   assert.deepEqual(area.data.settings, after);
 });
 
+test("update keeps stored values when a field is passed as undefined or the patch is not an object", async () => {
+  const area = memoryArea();
+  const store = createSettingsStore(area);
+  await store.update({
+    provider: "anthropic",
+    apiKey: "sk-secret",
+    model: "claude-opus-5",
+    baseUrl: "https://api.example/v1",
+    inputPricePerM: "3",
+    outputPricePerM: "15",
+    uiLanguage: "pt",
+  });
+  const saved = await store.get();
+
+  // A caller building a patch with optional fields left undefined must not
+  // wipe the stored key, provider or any other field (the documented contract).
+  const afterUndefined = await store.update({
+    provider: undefined,
+    apiKey: undefined,
+    model: undefined,
+    baseUrl: undefined,
+    inputPricePerM: undefined,
+    outputPricePerM: undefined,
+    uiLanguage: undefined,
+  });
+  assert.deepEqual(afterUndefined, saved);
+
+  assert.deepEqual(await store.update(null), saved);
+  assert.deepEqual(await store.update("not a patch"), saved);
+  assert.deepEqual(await store.update(undefined), saved);
+
+  // An explicit empty value still clears that field (that is how the key is removed).
+  const clearedModel = await store.update({ model: "" });
+  assert.equal(clearedModel.model, "");
+  assert.equal(clearedModel.apiKey, "sk-secret");
+  const clearedKey = await store.update({ apiKey: "" });
+  assert.equal(clearedKey.apiKey, "");
+  assert.equal(clearedKey.provider, "anthropic");
+});
+
 test("clearApiKey removes only the key", async () => {
   const store = createSettingsStore(memoryArea());
   await store.update({ provider: "openai", apiKey: "sk-secret", model: "m" });
