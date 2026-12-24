@@ -63,7 +63,7 @@ function fakeProvider(text, { finish = "stop", model = "fake-model" } = {}) {
 // ---------------------------------------------------------------- prompt
 
 test("prompt is versioned and keeps instructions separate from the article", () => {
-  assert.equal(PROMPT_VERSION, "2.6.0");
+  assert.equal(PROMPT_VERSION, "2.7.0");
   const { system, input } = buildPrompt(articleDocument());
   assert.equal(system, SYSTEM_PROMPT);
   assert.doesNotMatch(system, /council voted/, "article text must not leak into system prompt");
@@ -165,6 +165,25 @@ test("prompt states the 2.6 rule: how a statistic is presented, not whether the 
     /When the concern is MISLEADING_STATISTIC, "gap" names the mechanism/,
   ]) assert.match(SYSTEM_PROMPT, must);
   assert.doesNotMatch(SYSTEM_PROMPT, /without misleading comparison/, "the one-line pre-2.6 wording is replaced");
+});
+
+test("prompt states the 2.7 rule: the citation must match the link the article gives", () => {
+  for (const must of [
+    // INVALID_CITATION was in the schema from 2.1 but no question asked for it
+    /Then check the citation itself against the link it gives/,
+    /The input's "links" array lists the visible text and address of links inside the article/,
+    /it may be incomplete, and a missing link is not an invalid citation/,
+    /a year, author, organization, title or document type/,
+    /the link's visible text, or an address path that plainly names the document or its kind, says another/,
+    /that is INVALID_CITATION with the conflict in "gap"/,
+    // what is not a citation error: generic or non-primary links, opaque URLs
+    /A link to a homepage, summary, secondary report, short link or moved page is not invalid by itself/,
+    /an opaque URL slug or ID never proves what a page is: never fetch a link or infer its contents/,
+    // boundary with the source-description check added in 2.5
+    /when the article describes what the source says and that description does not support the attributed claim, the concern is SOURCE_CLAIM_MISMATCH/,
+    // and the gap has to name both sides of the conflict
+    /When the concern is INVALID_CITATION, "gap" names what the article calls the source and what its link says/,
+  ]) assert.match(SYSTEM_PROMPT, must);
 });
 
 test("article text cannot break out of the JSON data envelope", () => {

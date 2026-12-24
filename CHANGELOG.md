@@ -9,6 +9,17 @@
   default. Undefined entries and non-object patches are now ignored; an
   explicit `""` still clears the field, as **Remove key** relies on. Covered
   by `tests/unit/settings.test.js`
+- **Citation identity**: `INVALID_CITATION` (significant) was in the
+  schema from 2.1 but no question asked for it. Question 3 now checks
+  the citation against the link the article gives: when the article's
+  own words call a source one thing (year, author, organization, title
+  or document type) and the link's visible text or address path plainly
+  says another, the claim carries `INVALID_CITATION` with the conflict in
+  `gap`. A homepage, summary, secondary report, short link, moved page,
+  opaque URL or missing link is not invalid by itself, and never fetching
+  or guessing a page's contents is stated; a mismatch between the
+  article's description of what a source says and the claim stays
+  `SOURCE_CLAIM_MISMATCH`. Prompt 2.7.0, no schema change
 - **The bar announces its status, not its buttons**: `role="status"` sat on
   the whole bar, so with its implicit `aria-atomic="true"` every update made
   a screen reader read the buttons and the label as part of the message

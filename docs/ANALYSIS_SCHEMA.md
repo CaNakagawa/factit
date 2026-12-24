@@ -40,7 +40,7 @@ generated twice.
   "framing": { "detected": false, "type": null, "strength": null, "confidence": 0.0, "observations": [] },
   "summary": "",
   "meta": {
-    "provider": "", "model": "", "prompt_version": "2.6.0", "schema_version": "2.4",
+    "provider": "", "model": "", "prompt_version": "2.7.0", "schema_version": "2.4",
     "analyzed_at": "<ISO 8601>", "content_hash": "<sha256>", "truncated_input": false,
     "finish": "stop", "usage": { "input_tokens": 0, "output_tokens": 0 } | null,
     "validation_issues": [], "migrated_from": null | "1.0" | "1.1" | "1.2" | "2.0"
@@ -170,6 +170,18 @@ shows is not comparable or that starts from a value it calls unusual, or
 significance treated as size or certainty. When the article's own figures
 contradict each other, the code is `NUMERICAL_INCONSISTENCY`, which is
 SIGNIFICANT.
+
+`INVALID_CITATION` (prompt 2.7.0) is about the citation's identity, not
+the truth of the source or whether its content supports the claim: the
+article's own words call a source one thing (year, author, organization,
+title or document type) while the link it gives for that source visibly
+says another — in the link's text, or an address path that plainly names
+the document or its kind. An opaque URL, a homepage, a summary, a
+secondary report, a short link, a moved page or a missing link is not an
+invalid citation by itself, and the model never fetches a link or infers
+a page's contents. When the article's description of what the source
+says does not support the attributed claim, the code is
+`SOURCE_CLAIM_MISMATCH`.
 
 ## Article profile (2.4, ADR-015)
 
