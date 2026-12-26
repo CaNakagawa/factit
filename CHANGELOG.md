@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The bar's live region stays mounted**: `render()` replaced the whole
+  `.main` row (`main.replaceChildren`), which detached the `role="status"`
+  element and re-inserted it on every state change — a screen reader may
+  then miss the announcement this region exists for. The status sentence
+  and the controls now live in two persistent containers inside the bar
+  and each state swaps only their children. Covered by
+  `tests/unit/top-bar.test.js`
 - **Settings update no longer wipes values left undefined**: `update(patch)`
   promised that an undefined field keeps the stored value, but spreading the
   patch let an explicit `undefined` override it, so a patch built with
