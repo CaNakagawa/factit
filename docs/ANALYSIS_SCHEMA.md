@@ -40,7 +40,7 @@ generated twice.
   "framing": { "detected": false, "type": null, "strength": null, "confidence": 0.0, "observations": [] },
   "summary": "",
   "meta": {
-    "provider": "", "model": "", "prompt_version": "2.7.0", "schema_version": "2.4",
+    "provider": "", "model": "", "prompt_version": "2.8.0", "schema_version": "2.4",
     "analyzed_at": "<ISO 8601>", "content_hash": "<sha256>", "truncated_input": false,
     "finish": "stop", "usage": { "input_tokens": 0, "output_tokens": 0 } | null,
     "validation_issues": [], "migrated_from": null | "1.0" | "1.1" | "1.2" | "2.0"
@@ -182,6 +182,21 @@ invalid citation by itself, and the model never fetches a link or infers
 a page's contents. When the article's description of what the source
 says does not support the attributed claim, the code is
 `SOURCE_CLAIM_MISMATCH`.
+
+`SELECTIVE_EVIDENCE` (prompt 2.8.0) is about which of its own evidence
+the article leads with: the text reports evidence on both sides — a
+favorable result and, elsewhere, a result that failed or did not change,
+an adverse event, or a limitation the article itself states — while the
+headline, lead or conclusion presents only the supporting side, or
+leaves the qualifying evidence out of the takeaway. The takeaway is not
+contradicted on its own narrow terms; it is one-sided. If the conclusion
+contradicts or goes beyond the evidence the article itself presents, the
+code is `CONCLUSION_CONFLICTS_WITH_EVIDENCE` (SIGNIFICANT); a headline
+that states the opposite of the body's own finding is a question 5
+headline contradiction. The qualifying evidence must appear in the
+article itself: a one-sided piece that mentions no counter-evidence is
+not `SELECTIVE_EVIDENCE`, and an omitted external fact is
+`MATERIAL_MISSING_CONTEXT` only if it meets question 9's test.
 
 ## Article profile (2.4, ADR-015)
 

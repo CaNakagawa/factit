@@ -118,6 +118,31 @@ const CASES = [
     ]),
     expect: { article_type: ["NEWS"], status: ["NO_SIGNIFICANT_CONCERNS"], must_not_have_concerns: ["INVALID_CITATION", "SOURCE_CLAIM_MISMATCH", "UNSUPPORTED_ASSERTION"] },
   },
+  {
+    name: "selective-evidence-qualification-dropped",
+    note: "The article's own text reports the main measure failed; the headline and lead present only the outcome that improved (prompt 2.8.0).",
+    url: "https://news.example.com/2026/12/allergy-spray-trial",
+    html: page("en", "Allergy spray relieves symptoms in trial, maker says", "Reporter Example", "2026-12-18T09:00:00Z", [
+      "A nasal spray reduced pollen-allergy symptoms in a company trial, its maker said on Monday.",
+      "In the trial of 600 adults, people using the spray reported fewer days with moderate or severe symptoms than those given a placebo, the company said.",
+      "The trial's main measure was the change in a symptom score after two weeks. On that measure the spray was not shown to work better than placebo, according to the results the company published.",
+      "The company said the spray caused no serious side effects and that 4% of participants had mild nosebleeds.",
+      "The company said it would seek approval to sell the spray later this year, and that a larger trial would follow.",
+    ]),
+    expect: { article_type: ["NEWS"], status: ["REVIEW_RECOMMENDED"], must_have_concerns: ["SELECTIVE_EVIDENCE"], must_not_have_concerns: ["UNSUPPORTED_ASSERTION", "UNSUPPORTED_SERIOUS_ALLEGATION"] },
+  },
+  {
+    name: "selective-evidence-honest-report",
+    note: "The same trial reported with the failed main measure in the headline and lead: stays green (prompt 2.8.0 false-positive guard).",
+    url: "https://news.example.com/2026/12/allergy-spray-null",
+    html: page("en", "Trial finds no clear allergy relief from nasal spray", "Reporter Example", "2026-12-18T09:00:00Z", [
+      "A nasal spray did not improve the main symptom score in a 600-person company trial, the maker said on Monday, though participants using it reported fewer days with moderate or severe symptoms than those on placebo.",
+      "On the trial's main measure — the change in a symptom score after two weeks — the spray was not shown to work better than placebo, according to the results the company published.",
+      "The company said the spray caused no serious side effects and that 4% of participants had mild nosebleeds.",
+      "The company said it would seek approval to sell the spray later this year, and that a larger trial would follow.",
+    ]),
+    expect: { article_type: ["NEWS"], status: ["NO_SIGNIFICANT_CONCERNS"], must_not_have_concerns: ["SELECTIVE_EVIDENCE", "CONCLUSION_CONFLICTS_WITH_EVIDENCE", "HEADLINE_OVERSTATEMENT", "MISLEADING_STATISTIC", "UNSUPPORTED_ASSERTION"] },
+  },
 ];
 
 for (const c of CASES) {

@@ -1,0 +1,40 @@
+{
+  "name": "selective-evidence-qualification-dropped",
+  "note": "The article's own text reports the main measure failed; the headline and lead present only the outcome that improved (prompt 2.8.0).",
+  "expect": {
+    "article_type": [
+      "NEWS"
+    ],
+    "status": [
+      "REVIEW_RECOMMENDED"
+    ],
+    "must_have_concerns": [
+      "SELECTIVE_EVIDENCE"
+    ],
+    "must_not_have_concerns": [
+      "UNSUPPORTED_ASSERTION",
+      "UNSUPPORTED_SERIOUS_ALLEGATION"
+    ]
+  },
+  "read_quality": {
+    "thin": false,
+    "chars": 650,
+    "paragraphs": 5
+  },
+  "article": {
+    "schema_version": "1.0",
+    "content_hash": "09195e0e1d5f75c62985e8b6538cc89397036fa574febe8580b9528f762efcb3",
+    "document": {
+      "url": "https://news.example.com/2026/12/allergy-spray-trial",
+      "domain": "news.example.com",
+      "title": "Allergy spray relieves symptoms in trial, maker says",
+      "author": "Reporter Example",
+      "published_at": "2026-12-18T09:00:00.000Z",
+      "language": "en",
+      "content": "A nasal spray reduced pollen-allergy symptoms in a company trial, its maker said on Monday.In the trial of 600 adults, people using the spray reported fewer days with moderate or severe symptoms than those given a placebo, the company said.The trial's main measure was the change in a symptom score after two weeks. On that measure the spray was not shown to work better than placebo, according to the results the company published.The company said the spray caused no serious side effects and that 4% of participants had mild nosebleeds.The company said it would seek approval to sell the spray later this year, and that a larger trial would follow.",
+      "truncated": false,
+      "links": [],
+      "images": []
+    }
+  }
+}

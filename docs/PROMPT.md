@@ -2,7 +2,7 @@
 
 Prompt versioning is mandatory.
 
-Current version: 2.7.0 (`PROMPT_VERSION` in extension/analysis/prompt.js).
+Current version: 2.8.0 (`PROMPT_VERSION` in extension/analysis/prompt.js).
 Bump it on any wording change; cached results are keyed on it.
 
 ## Input Separation
@@ -313,6 +313,91 @@ concern code, its SIGNIFICANT severity and the validator are unchanged,
 so cached 2.6.0 results stay valid and are labelled with their own prompt
 version.
 
+## Selective evidence (2.8.0)
+
+`SELECTIVE_EVIDENCE` (MODERATE) has been in the schema since 2.1, but no
+question asked for it: question 7 asked whether the article contradicts
+evidence it presents without saying which code a one-sided takeaway
+carries. 2.8.0 names it, next to `CONCLUSION_CONFLICTS_WITH_EVIDENCE`,
+and draws the boundaries. The case it targets: the article's own text
+reports evidence on both sides — a favorable result and, elsewhere, a
+result that failed or did not change, an adverse event, or a limitation
+the article itself states — while the headline, lead or conclusion
+presents only the supporting side.
+
+Boundaries stated in the prompt:
+
+- `CONCLUSION_CONFLICTS_WITH_EVIDENCE` (SIGNIFICANT) is the conclusion
+  contradicting or going beyond the evidence the article itself presents
+  (correlation presented as causation, preliminary findings as settled).
+  `SELECTIVE_EVIDENCE` is the narrower case where the takeaway is not
+  contradicted on its own narrow terms, but is one-sided.
+- The qualifying evidence must appear in the article itself. A piece that
+  reports one side and mentions no counter-evidence is not selective
+  evidence, and an omitted external fact is `MATERIAL_MISSING_CONTEXT`
+  (question 9) only if it meets that question's test.
+- A headline that states the opposite of the body's own finding is
+  `HEADLINE_CONTRADICTS_BODY` (question 5), not selection.
+- `gap` names both sides as the article itself states them.
+
+Why this is worth a question:
+
+- IFCN's methodology criterion for its Code of Principles asks a fact
+  check to set out "relevant evidence that appears to support the claim
+  as well as relevant evidence that appears to undermine it." A report
+  that carries only the supporting side of its own evidence fails that
+  standard on its face. IFCN Code of Principles, "The commitments of the
+  Code of Principles", Methodology criterion 3,
+  <https://ifcncodeofprinciples.poynter.org/know-more/the-commitments-of-the-code-of-principles>
+  (checked 2026-12-29).
+- Qualifying information is often dropped from news reporting. In 130
+  health news items about studies of interventions, 44% reported any
+  study limitation, and misleading reporting (59% of items) included
+  "not reporting adverse events that were reported in the scientific
+  article" (25%); 88% of items contained at least one form of spin.
+  Haneef, Lazarus, Ravaud, Yavchitz & Boutron, "Interpretation of Results
+  of Studies Evaluating an Intervention Highlighted in Google Health
+  News: A Cross-Sectional Study of News", PLoS ONE 10(10):e0140889
+  (2015), <https://doi.org/10.1371/journal.pone.0140889> (checked
+  2026-12-29).
+- The same pattern appears in the wider literature: in 50 randomized
+  controlled trials and 50 corresponding news reports, study limitations
+  were included in 28% of reports, conflicts of interest in 20% and
+  inferential statistics in 38%; conclusions aligned in 86% of cases,
+  and misaligned conclusions came from overstating claims. Heston,
+  "Critical Gaps in Medical Research Reporting by Online News Media",
+  Cureus (2024), <https://pmc.ncbi.nlm.nih.gov/articles/PMC11064879/>
+  (checked 2026-12-29).
+- "Cherry picking" — selecting the subset of the evidence that supports
+  a predetermined conclusion — is a standard category of numerical
+  misreasoning: "the selective use of numerical evidence such as
+  isolated datasets, individual countries, or short time windows to
+  support a predetermined conclusion", present in 49% of the
+  vaccine-related posts analyzed. Ordak, "Statistical misreasoning in
+  online content about vaccines: Implications and recommendations for
+  addressing disinformation", PLOS ONE (2026),
+  <https://doi.org/10.1371/journal.pone.0355341> (checked 2026-12-29).
+
+Hand-written examples of the intended difference (illustrations, not
+model output):
+
+| Article | Before 2.8.0 | With 2.8.0 |
+|---|---|---|
+| Headline: "Allergy spray relieves symptoms in trial". Lead: "A nasal spray reduced pollen-allergy symptoms in a company trial, its maker said on Monday." Body: "On the trial's main measure ... the spray was not shown to work better than placebo." | The claim is attributed and the qualifying result is reported later in the body; no question says which code the one-sided takeaway carries, so most likely NO_SIGNIFICANT_CONCERNS. | `SELECTIVE_EVIDENCE` on the claim; `gap`: "main measure showed no difference from placebo; headline reports only the symptom days that improved". Status REVIEW_RECOMMENDED. |
+| Headline: "Trial finds no clear allergy relief from nasal spray". Lead: "A nasal spray did not improve the main symptom score, though users reported fewer days with moderate symptoms." | No concern. | No concern: both sides are in the takeaway, as the article presents them. |
+| Headline: "Spray works, trial finds". Body: "On the trial's main measure the spray was not shown to work better than placebo." | Question 5 territory (headline vs body). | `HEADLINE_CONTRADICTS_BODY` (question 5), not `SELECTIVE_EVIDENCE`: the takeaway states the opposite of the body's own finding. |
+| "The company's shares rose 3% after the report was published." | No concern. | No concern: the article reports no counter-evidence, so it is not selective evidence; an omitted external fact is `MATERIAL_MISSING_CONTEXT` only if it meets question 9's test. |
+
+The first row is the failure 2.8.0 targets; the second is the honest
+report of the same facts, and the last two are the boundaries the prompt
+states so the code does not absorb question 5 or question 9.
+
+Cost: the system prompt grows from 16,798 to 18,001 characters (+1,203,
+~7%, roughly +300 input tokens per analysis). No schema change: the
+concern code, its MODERATE severity and the validator are unchanged, so
+cached 2.7.0 results stay valid and are labelled with their own prompt
+version.
+
 ## Token discipline (2.0.0)
 
 Every fact is requested once, on the claim: support, evidence type,
@@ -327,6 +412,14 @@ the output characters versus schema 1.2.
 
 ## Changelog
 
+- 2.8.0 - selective evidence: question 7 now names SELECTIVE_EVIDENCE
+  (MODERATE) next to CONCLUSION_CONFLICTS_WITH_EVIDENCE for the article
+  whose own text reports evidence on both sides while its headline, lead
+  or conclusion presents only the supporting side. The qualifying
+  evidence must be in the article itself (a one-sided piece is not
+  selective evidence; an omitted external fact stays question 9's
+  MATERIAL_MISSING_CONTEXT and a headline contradicting the body stays
+  question 5), and `gap` names both sides as the article states them.
 - 2.7.0 - citation identity: question 3 now also checks the citation
   against the link the article gives for it. When the article's own
   words call a source one thing (year, author, organization, title or

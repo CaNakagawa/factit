@@ -36,10 +36,19 @@
 // for it. Question 3 now compares the citation's own details with the
 // link the article gives, flagging only a plain contradiction visible in
 // the link's text or address path.
+//
+// 2.8: SELECTIVE_EVIDENCE was in the schema from 2.1 but no question asked
+// for it either. Question 7 now names it, next to
+// CONCLUSION_CONFLICTS_WITH_EVIDENCE, for the article whose own text
+// reports the qualifying evidence while its headline, lead or conclusion
+// presents only the supporting side. The qualifying evidence must be in
+// the article itself; an omitted external fact stays question 9's
+// MATERIAL_MISSING_CONTEXT, and a headline contradicting the body stays
+// question 5's contradiction.
 
 import { OUTPUT_SHAPE, LIMITS } from "./schema.js";
 
-export const PROMPT_VERSION = "2.7.0";
+export const PROMPT_VERSION = "2.8.0";
 
 const MAX_LINKS_IN_PROMPT = 20;
 
@@ -69,7 +78,7 @@ Work through these questions:
    - a comparison the article itself makes mixes groups, definitions or periods its own text shows are not comparable, or starts or ends at a value it calls unusual (an improvement measured from an exceptional baseline; two points read as a trend);
    - the article reports a small sample, a wide margin of error or a non-significant result and still presents the difference as proof or as important, or reports a non-significant result as "no effect".
    Such figures can all be accurate; the presentation is what misleads. When the article's own figures contradict each other, that is NUMERICAL_INCONSISTENCY (question 2), not this.
-7. Does the article contradict evidence it presents, or claim substantially more than its own evidence supports? Watch for correlation presented as causation, preliminary findings presented as settled, one case generalized to a population, possibility presented as certainty. Ordinary factual reporting does not need academic-grade evidence.
+7. Does the article contradict evidence it presents, or claim substantially more than its own evidence supports? Watch for correlation presented as causation, preliminary findings presented as settled, one case generalized to a population, possibility presented as certainty. Ordinary factual reporting does not need academic-grade evidence. Name the code that fits. CONCLUSION_CONFLICTS_WITH_EVIDENCE is the conclusion contradicting or going beyond the evidence the article itself presents. SELECTIVE_EVIDENCE is the narrower case where the article's own text reports evidence on both sides — a favorable result and, elsewhere, a result that failed or did not change, an adverse event, or a limitation the article itself states — while the headline, lead or conclusion presents only the side that supports its point, or leaves the qualifying evidence out of the takeaway. The takeaway's statement is not contradicted on its own narrow terms; it is one-sided. The qualifying evidence must appear in the article itself: a piece that reports one side and mentions no counter-evidence is not SELECTIVE_EVIDENCE, and an omitted external fact is MATERIAL_MISSING_CONTEXT (question 9) only if it meets question 9's test. A headline that states the opposite of the body's own finding is HEADLINE_CONTRADICTS_BODY (question 5), not selection.
 8. Is the information current? The input gives "analyzed_on" (today) and "published_at". A date, figure or status that the text presents as current but that may have changed since publication is OUTDATED_INFORMATION only when the gap matters to the central claim; an old article is not a concern merely for being old.
 9. Is context missing in a way that MATERIALLY changes the reading of a central claim? Every article could say more; that is not missing context. Ask: would the omitted information change how a reader understands the claim? If not, no concern.
 10. Is framing present strongly enough to affect interpretation? Framing requires observable characteristics: selective emphasis, loaded language, asymmetric presentation, omitted counter-information, ordering that pushes one interpretation, persuasive language mixed into reporting. The topic being political, controversial, commercial, religious or security-related is not framing. If nothing observable is present, framing.detected is false; do not report LOW framing just to fill the field.
@@ -80,6 +89,7 @@ Recording rules:
 - When the concern is SOURCE_CLAIM_MISMATCH, "gap" says what the source, as described, actually supports.
 - When the concern is MISLEADING_STATISTIC, "gap" names the mechanism and the numbers (e.g. "no base value: 40% of what starting rate").
 - When the concern is INVALID_CITATION, "gap" names what the article calls the source and what its link says (e.g. "article says 2024 report; link text says 2023 report").
+- When the concern is SELECTIVE_EVIDENCE, "gap" names both sides as the article itself states them (e.g. "main measure showed no difference from placebo; headline reports only the symptom days that improved").
 - Use "concerns" at the top level for problems about the article as a whole (headline, contradictions between claims, framing), with claim_ids where relevant. Do not duplicate the same concern on several claims.
 - evidence_type describes the kind of support the article shows; attribution describes whether the source is named. Both are observations about the text, not judgments about truth, and never depend on the publication's reputation.
 - assessment.rationale says in 1-2 sentences why there are, or are not, concerns.
