@@ -1,0 +1,35 @@
+# CI gate on Forgejo, run by the self-hosted runner on Hermes (label
+# `hermes-host`, host mode: no Docker, jobs run as the unprivileged
+# `ci-runner` user). When this folder exists Forgejo ignores
+# .github/workflows, so the GitHub-only workflows (deploys with GitHub/AWS
+# credentials) keep running only on the GitHub mirror.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: hermes-host
+    timeout-minutes: 20
+    env:
+      CI: "true"
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+      # The project pins Node 22; the runner's own Node (/opt/node) is 24.
+      - uses: https://data.forgejo.org/actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: node -v && npm -v
+      - run: npm ci --no-audit --no-fund
+      # Fact It has no build step and no linter: `npm test` is the whole
+      # verification. The unit suite also checks vendored-code drift,
+      # the manifest/permission table and the security cases. Distribution
+      # is `npm run package` (needs system zip/unzip), kept out of CI.
+      - run: npm test

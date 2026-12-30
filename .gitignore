@@ -25,7 +25,7 @@ temp/
 
 # AI-agent workflow files (local only; not part of the project)
 AGENTS.md
-agents/
+/agents/
 skills/
 bootstrap.sh
 setup.sh
