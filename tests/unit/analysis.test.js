@@ -63,7 +63,7 @@ function fakeProvider(text, { finish = "stop", model = "fake-model" } = {}) {
 // ---------------------------------------------------------------- prompt
 
 test("prompt is versioned and keeps instructions separate from the article", () => {
-  assert.equal(PROMPT_VERSION, "2.7.0");
+  assert.equal(PROMPT_VERSION, "2.8.0");
   const { system, input } = buildPrompt(articleDocument());
   assert.equal(system, SYSTEM_PROMPT);
   assert.doesNotMatch(system, /council voted/, "article text must not leak into system prompt");
@@ -183,6 +183,24 @@ test("prompt states the 2.7 rule: the citation must match the link the article g
     /when the article describes what the source says and that description does not support the attributed claim, the concern is SOURCE_CLAIM_MISMATCH/,
     // and the gap has to name both sides of the conflict
     /When the concern is INVALID_CITATION, "gap" names what the article calls the source and what its link says/,
+  ]) assert.match(SYSTEM_PROMPT, must);
+});
+
+test("prompt states the 2.8 rule: selective evidence must come from the article's own text", () => {
+  for (const must of [
+    // SELECTIVE_EVIDENCE was in the schema from 2.1 but no question asked for it
+    /CONCLUSION_CONFLICTS_WITH_EVIDENCE is the conclusion contradicting or going beyond the evidence the article itself presents/,
+    /SELECTIVE_EVIDENCE is the narrower case where the article's own text reports evidence on both sides/,
+    /the headline, lead or conclusion presents only the side that supports its point, or leaves the qualifying evidence out of the takeaway/,
+    /not contradicted on its own narrow terms; it is one-sided/,
+    // text-internal only: undoing evidence has to be in the article itself
+    /The qualifying evidence must appear in the article itself/,
+    /a piece that reports one side and mentions no counter-evidence is not SELECTIVE_EVIDENCE/,
+    /an omitted external fact is MATERIAL_MISSING_CONTEXT \(question 9\) only if it meets question 9's test/,
+    // boundary with question 5
+    /A headline that states the opposite of the body's own finding is HEADLINE_CONTRADICTS_BODY \(question 5\), not selection/,
+    // and the gap has to name both sides
+    /When the concern is SELECTIVE_EVIDENCE, "gap" names both sides as the article itself states them/,
   ]) assert.match(SYSTEM_PROMPT, must);
 });
 

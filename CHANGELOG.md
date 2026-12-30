@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Selective evidence**: `SELECTIVE_EVIDENCE` (moderate) was in the
+  schema from 2.1 but no question asked for it. Question 7 now names it
+  — next to `CONCLUSION_CONFLICTS_WITH_EVIDENCE` for a conclusion that
+  contradicts or goes beyond the article's own evidence — for the
+  article whose own text reports evidence on both sides (a result that
+  failed or did not change, an adverse event, a stated limitation) while
+  the headline, lead or conclusion presents only the supporting side.
+  The qualifying evidence must be in the article itself: a one-sided
+  piece that mentions no counter-evidence is not selective evidence, an
+  omitted external fact stays `MATERIAL_MISSING_CONTEXT` only on
+  question 9's test, a headline contradicting the body stays a question
+  5 contradiction, and `gap` names both sides as the article states
+  them. Prompt 2.8.0, no schema change
 - **The bar's live region stays mounted**: `render()` replaced the whole
   `.main` row (`main.replaceChildren`), which detached the `role="status"`
   element and re-inserted it on every state change — a screen reader may

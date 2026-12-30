@@ -1,0 +1,40 @@
+{
+  "name": "selective-evidence-honest-report",
+  "note": "The same trial reported with the failed main measure in the headline and lead: stays green (prompt 2.8.0 false-positive guard).",
+  "expect": {
+    "article_type": [
+      "NEWS"
+    ],
+    "status": [
+      "NO_SIGNIFICANT_CONCERNS"
+    ],
+    "must_not_have_concerns": [
+      "SELECTIVE_EVIDENCE",
+      "CONCLUSION_CONFLICTS_WITH_EVIDENCE",
+      "HEADLINE_OVERSTATEMENT",
+      "MISLEADING_STATISTIC",
+      "UNSUPPORTED_ASSERTION"
+    ]
+  },
+  "read_quality": {
+    "thin": false,
+    "chars": 610,
+    "paragraphs": 4
+  },
+  "article": {
+    "schema_version": "1.0",
+    "content_hash": "74a4963e4788698704f801436368abf6c9f9de269067dd0017cd0ee429f998ac",
+    "document": {
+      "url": "https://news.example.com/2026/12/allergy-spray-null",
+      "domain": "news.example.com",
+      "title": "Trial finds no clear allergy relief from nasal spray",
+      "author": "Reporter Example",
+      "published_at": "2026-12-18T09:00:00.000Z",
+      "language": "en",
+      "content": "A nasal spray did not improve the main symptom score in a 600-person company trial, the maker said on Monday, though participants using it reported fewer days with moderate or severe symptoms than those on placebo.On the trial's main measure — the change in a symptom score after two weeks — the spray was not shown to work better than placebo, according to the results the company published.The company said the spray caused no serious side effects and that 4% of participants had mild nosebleeds.The company said it would seek approval to sell the spray later this year, and that a larger trial would follow.",
+      "truncated": false,
+      "links": [],
+      "images": []
+    }
+  }
+}
