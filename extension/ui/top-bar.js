@@ -41,7 +41,7 @@
     .main { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
     /* The live region (below) wraps only the status sentence. Prefixed so it
        cannot reach the panel's own .status row in the same shadow root. */
-    .bar .status { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .bar .status, .bar .controls { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .label { flex: none; }
     .muted { color: #9aa5b1; }
@@ -131,12 +131,18 @@
     // role="status" container announces its whole contents on every update
     // (aria-atomic), so a button kept inside it would be read out as part of
     // each message and could take focus from a status change (WAI-ARIA 1.2
-    // status role; WCAG technique ARIA22). The controls are siblings after it.
+    // status role; WCAG technique ARIA22). They sit in the sibling
+    // .controls container after it instead.
     const statusRegion = el("span", "status");
     statusRegion.setAttribute("role", "status");
     statusRegion.setAttribute("aria-live", "polite");
     statusRegion.setAttribute("aria-atomic", "true");
-    main.append(statusRegion);
+    const controls = el("span", "controls");
+    // Both containers stay mounted for the life of the bar: replacing the
+    // live region node itself (for example with main.replaceChildren)
+    // removes and re-inserts it on every state change, and a screen reader
+    // may then miss the announcement. render() swaps only their children.
+    main.append(statusRegion, controls);
     const close = el("button", "close", "✕");
     close.title = t("Hide Fact It on this page");
     close.setAttribute("aria-label", t("Hide Fact It bar"));
@@ -150,7 +156,7 @@
     // after it and stay outside the announcement.
     function render(state, statusNodes, controlNodes = []) {
       statusRegion.replaceChildren(...statusNodes);
-      main.replaceChildren(statusRegion, ...controlNodes);
+      controls.replaceChildren(...controlNodes);
       host.dataset.factitState = state;
     }
 

@@ -250,6 +250,41 @@ test("the live region announces the status sentence only, never the controls", (
   assert.equal(settings, 1);
 });
 
+// A live region must stay in the DOM: a screen reader may miss an update
+// when the region node itself is removed and re-inserted, even if its
+// content changed. Only the children may change between states.
+test("the live region stays mounted while its contents change", async () => {
+  const bar = createTopBar({ onAnalyze: () => {}, onOpenSettings: () => {}, onDetails: () => {} });
+  const region = bar.root.querySelector('[role="status"]');
+  const main = region.parentNode;
+  assert.ok(main.contains(region), "the live region starts inside .main");
+  const records = [];
+  const observer = new dom.window.MutationObserver((batch) => records.push(...batch));
+  observer.observe(bar.root.querySelector(".bar"), { childList: true, subtree: true });
+
+  const states = [
+    () => bar.setLoading(),
+    () => bar.setNeedsKey(),
+    () => bar.setNoArticle(),
+    () => bar.setTooShort(),
+    () => bar.setIdle(),
+    () => bar.setResult(result()),
+    () => bar.setError({ kind: "rate_limit", message: "Too many requests." }),
+  ];
+  for (const apply of states) {
+    apply();
+    assert.equal(bar.root.querySelector('[role="status"]'), region, "the same node is still the live region");
+    assert.ok(region.isConnected && main.contains(region), "the live region stays inside .main");
+  }
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  observer.disconnect();
+  const detached = records.filter((record) =>
+    [...record.removedNodes].some((node) => node === region || node === main || (node.contains && node.contains(region))),
+  );
+  assert.equal(detached.length, 0, "the live region is never detached from the DOM on a state change");
+  assert.ok(region.textContent.length > 0, "and the last sentence is in place");
+});
+
 test("the status dot is decorative: the words carry the status, the colour does not", () => {
   const bar = createTopBar();
   const r = result();
