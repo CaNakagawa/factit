@@ -236,6 +236,17 @@ test("parseModelJson rejects non-objects and garbage", () => {
   for (const bad of ["[1,2]", "\"string\"", "not json at all", "{ truncated: ", "", null]) assert.equal(parseModelJson(bad), null);
 });
 
+test("parseModelJson finds the JSON object when the model adds other code blocks", () => {
+  const obj = { assessment: { confidence: 0.5 }, claims: [], concerns: [], framing: { detected: false }, summary: "s" };
+  const json = JSON.stringify(obj);
+  // Reasoning models often emit a scratch code block before the answer.
+  assert.deepEqual(parseModelJson("```\nstep 1: read the article\n```\n```json\n" + json + "\n```"), obj);
+  // A trailing code block must not hide the answer that came before it.
+  assert.deepEqual(parseModelJson("```json\n" + json + "\n```\n```\nnote: 12 tokens\n```"), obj);
+  // A fenced prose block containing a brace does not stop the search.
+  assert.deepEqual(parseModelJson("```\nuse {curly} braces\n```\nResult:\n" + json), obj);
+});
+
 // ---------------------------------------------------------- validation
 
 test("valid output passes with forced schema, verification level, external verification and derived status", () => {
