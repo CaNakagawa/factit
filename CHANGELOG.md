@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Model output parsing survives extra code blocks**: `parseModelJson`
+  replaced the whole reply with the first fenced block it found, so a
+  reasoning model that emits a scratch code block before the JSON
+  answer, or adds a note in a fenced block after it, returned no result
+  and the analysis failed as `invalid_output`. Every fenced block is now
+  tried in order and the raw reply is scanned as a fallback, with the
+  existing balanced-object scan preferred for text outside a fence.
+  Covered by `tests/unit/analysis.test.js`
 - **Selective evidence**: `SELECTIVE_EVIDENCE` (moderate) was in the
   schema from 2.1 but no question asked for it. Question 7 now names it
   — next to `CONCLUSION_CONFLICTS_WITH_EVIDENCE` for a conclusion that

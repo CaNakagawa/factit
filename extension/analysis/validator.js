@@ -36,10 +36,7 @@ import {
  */
 export function parseModelJson(text) {
   if (typeof text !== "string") return null;
-  let s = text.trim();
-
-  const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (fenced) s = fenced[1].trim();
+  const s = text.trim();
 
   const attempt = (candidate) => {
     try {
@@ -50,36 +47,49 @@ export function parseModelJson(text) {
     }
   };
 
-  const direct = attempt(s);
-  if (direct) return direct;
-
   // Scan for balanced top-level objects (string- and escape-aware) so
   // trailing prose, stray braces or a second object cannot break parsing.
-  for (let start = s.indexOf("{"); start !== -1; start = s.indexOf("{", start + 1)) {
-    let depth = 0;
-    let inString = false;
-    let escaped = false;
-    for (let i = start; i < s.length; i++) {
-      const ch = s[i];
-      if (inString) {
-        if (escaped) escaped = false;
-        else if (ch === "\\") escaped = true;
-        else if (ch === '"') inString = false;
-        continue;
-      }
-      if (ch === '"') inString = true;
-      else if (ch === "{") depth++;
-      else if (ch === "}") {
-        depth--;
-        if (depth === 0) {
-          const parsed = attempt(s.slice(start, i + 1));
-          if (parsed) return parsed;
-          break;
+  const scan = (source) => {
+    for (let start = source.indexOf("{"); start !== -1; start = source.indexOf("{", start + 1)) {
+      let depth = 0;
+      let inString = false;
+      let escaped = false;
+      for (let i = start; i < source.length; i++) {
+        const ch = source[i];
+        if (inString) {
+          if (escaped) escaped = false;
+          else if (ch === "\\") escaped = true;
+          else if (ch === '"') inString = false;
+          continue;
+        }
+        if (ch === '"') inString = true;
+        else if (ch === "{") depth++;
+        else if (ch === "}") {
+          depth--;
+          if (depth === 0) {
+            const parsed = attempt(source.slice(start, i + 1));
+            if (parsed) return parsed;
+            break;
+          }
         }
       }
     }
+    return null;
+  };
+
+  const direct = attempt(s);
+  if (direct) return direct;
+
+  // Every fenced block is a candidate, in order: a model can put a scratch
+  // or trailing code block around the one that holds the JSON object.
+  for (const match of s.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)) {
+    const inner = match[1].trim();
+    const parsed = attempt(inner) || scan(inner);
+    if (parsed) return parsed;
   }
-  return null;
+
+  // Fall back to the whole reply, not just the first fence.
+  return scan(s);
 }
 
 function clamp01(value, fallback = 0) {
