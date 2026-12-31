@@ -24,6 +24,29 @@
   const PRELIMINARY_LABEL = () => t("AI preliminary · not externally verified");
   const BAR_HEIGHT = 28;
 
+  // What the reader can do about each failure kind (kinds come from
+  // providers/common.js ERROR_KINDS and analysis/engine.js AnalysisError).
+  // The kind slug stays diagnostic (console log); the bar says what to do
+  // next. A kind without a hint shows its message alone; unknown kinds are
+  // offered Retry below.
+  const ERROR_HINTS = Object.freeze({
+    config: "Check the provider settings.",
+    network: "Check your connection, then try again.",
+    auth: "Check the API key in settings.",
+    billing: "Check your provider account's credit or plan, then try again.",
+    not_found: "Check the model name and base URL in settings.",
+    invalid_request: "Check the model and its limits in settings.",
+    rate_limit: "Wait a moment, then try again.",
+    server: "Try again in a moment.",
+    invalid_response: "Check the base URL in settings.",
+    invalid_output: "Try again, or choose another model in settings.",
+    truncated_output: "Try again, or choose another model in settings.",
+    refused: "Try again, or analyze another article.",
+  });
+  // Failures that are fixed in the settings page, not by retrying the
+  // same request: a wrong key, endpoint, model or request shape.
+  const SETTINGS_KINDS = new Set(["config", "auth", "not_found", "invalid_request", "invalid_response"]);
+
   // Wording, colors and buckets come from ui/derive.js (loaded first).
   const derive = () => root.FactIt.derive;
 
@@ -158,6 +181,9 @@
       statusRegion.replaceChildren(...statusNodes);
       controls.replaceChildren(...controlNodes);
       host.dataset.factitState = state;
+      // Only the result state opens the details on a click; loading, error
+      // and idle must not keep the pointer cursor from a previous result.
+      bar.style.cursor = state === "result" && handlers.onDetails ? "pointer" : "";
     }
 
     function actionButton(label, handler) {
@@ -233,7 +259,6 @@
         const controlNodes = [el("span", "tag long", PRELIMINARY_LABEL())];
         if (handlers.onDetails) controlNodes.push(actionButton(t("Details"), handlers.onDetails));
         render("result", statusNodes, controlNodes);
-        bar.style.cursor = handlers.onDetails ? "pointer" : "";
       },
 
       /** @param {{ kind?: string, message?: string }} error */
@@ -245,12 +270,17 @@
           api.setNeedsKey();
           return;
         }
-        const full = t("Analysis failed ({kind}): {message}", { kind, message });
+        // Lead with the next step, then the provider's own message. The
+        // internal kind slug is not shown here (the console log keeps it).
+        const hint = ERROR_HINTS[kind] ? t(ERROR_HINTS[kind]) : "";
+        const full = hint
+          ? t("Analysis failed — {hint} ({message})", { hint, message })
+          : t("Analysis failed — {message}", { message });
         const textNode = el("span", "text", full);
         // The bar truncates long messages; the full text stays reachable.
         textNode.title = full;
         const controlNodes = [];
-        if (kind === "config" || kind === "auth") {
+        if (SETTINGS_KINDS.has(kind)) {
           controlNodes.push(actionButton(t("Open settings"), handlers.onOpenSettings));
         } else if (kind !== "extension_reloaded") {
           controlNodes.push(actionButton(t("Retry"), handlers.onAnalyze));

@@ -111,23 +111,75 @@ test("error state: Retry for transient errors, Open settings for config/auth; me
 
   bar.setError({ kind: "rate_limit", message: "Too many <script>alert(1)</script> requests" });
   assert.equal(bar.host.dataset.factitState, "error");
-  assert.match(text(bar), /Analysis failed \(rate_limit\): Too many <script>alert\(1\)<\/script> requests/);
+  assert.match(text(bar), /Analysis failed — Wait a moment, then try again\. \(Too many <script>alert\(1\)<\/script> requests\)/);
   assert.equal(bar.root.querySelectorAll("script").length, 0);
   bar.root.querySelector("button:not(.close)").click();
   assert.equal(analyze, 1);
 
   bar.setError({ kind: "auth", message: "The provider rejected the API key." });
+  assert.match(text(bar), /Analysis failed — Check the API key in settings\. \(The provider rejected the API key\.\)/);
   const button = bar.root.querySelector("button:not(.close)");
   assert.equal(button.textContent, "Open settings");
   button.click();
   assert.equal(settings, 1);
 
   bar.setError(undefined);
-  assert.match(text(bar), /unknown/);
+  assert.match(text(bar), /Analysis failed — Unknown error/);
 
   bar.setError({ kind: "extension_reloaded", message: "Fact It was updated. Reload this page and try again." });
   assert.equal(bar.root.querySelectorAll("button:not(.close)").length, 0, "no Retry when the extension context is gone");
   assert.match(text(bar), /Reload this page/);
+});
+
+// The bar used to show the raw kind slug ("Analysis failed (not_found): ...")
+// and offered Retry for every non-config/auth error, including the ones that
+// are only fixed in settings. Each kind now leads with what to do next.
+test("error state: a plain-language next step and the right control for every kind", () => {
+  let analyze = 0;
+  let settings = 0;
+  const bar = createTopBar({ onAnalyze: () => analyze++, onOpenSettings: () => settings++, onDetails: () => {} });
+  const cases = [
+    ["config", "A base URL is required for this provider.", "Check the provider settings.", "Open settings"],
+    ["not_found", "The model `x` does not exist.", "Check the model name and base URL in settings.", "Open settings"],
+    ["invalid_request", "maximum context length exceeded", "Check the model and its limits in settings.", "Open settings"],
+    ["invalid_response", "Provider returned a non-JSON response.", "Check the base URL in settings.", "Open settings"],
+    ["billing", "Insufficient credit.", "Check your provider account's credit or plan, then try again.", "Retry"],
+    ["network", "Request failed: Failed to fetch", "Check your connection, then try again.", "Retry"],
+    ["server", "HTTP 500", "Try again in a moment.", "Retry"],
+    ["rate_limit", "Too many requests.", "Wait a moment, then try again.", "Retry"],
+    ["invalid_output", "The model did not return valid JSON.", "Try again, or choose another model in settings.", "Retry"],
+    ["truncated_output", "The model's answer was cut off before it was complete.", "Try again, or choose another model in settings.", "Retry"],
+    ["refused", "The model declined to analyze this article.", "Try again, or analyze another article.", "Retry"],
+  ];
+  for (const [kind, message, hint, label] of cases) {
+    bar.setError({ kind, message });
+    const shown = text(bar);
+    assert.ok(!shown.includes(kind), `${kind}: the internal kind slug is not shown`);
+    assert.match(shown, new RegExp(`Analysis failed — ${hint.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\(`), `${kind}: the hint leads`);
+    assert.ok(shown.includes(message), `${kind}: the provider message is kept`);
+    assert.equal(bar.root.querySelector(".text").title, `Analysis failed — ${hint} (${message})`, `${kind}: the full text stays in the title`);
+    const buttons = [...bar.root.querySelectorAll(".bar button:not(.close)")];
+    assert.deepEqual(buttons.map((b) => b.textContent), [label], `${kind}: one control, ${label}`);
+    buttons[0].click();
+  }
+  assert.equal(settings, 4, "config/not_found/invalid_request/invalid_response open settings");
+  assert.equal(analyze, 7, "transient and model-output errors retry");
+
+  // A kind with no hint keeps just the message; unknown stays retryable.
+  bar.setError({ kind: "extension_reloaded", message: "Fact It was updated. Reload this page and try again." });
+  assert.match(text(bar), /Analysis failed — Fact It was updated\. Reload this page and try again\./);
+  assert.equal(bar.root.querySelectorAll(".bar button:not(.close)").length, 0);
+  bar.setError({ kind: "unknown", message: "Something odd." });
+  assert.match(text(bar), /Analysis failed — Something odd\./);
+  assert.equal(bar.root.querySelector(".bar button:not(.close)").textContent, "Retry");
+
+  // The pointer cursor belongs to the result state only.
+  bar.setResult(result());
+  assert.equal(bar.root.querySelector(".bar").style.cursor, "pointer");
+  bar.setLoading();
+  assert.equal(bar.root.querySelector(".bar").style.cursor, "", "no clickable cursor when the bar cannot open details");
+  bar.setError({ kind: "server", message: "HTTP 500" });
+  assert.equal(bar.root.querySelector(".bar").style.cursor, "");
 });
 
 test("dismiss removes the bar from the page", () => {
@@ -195,7 +247,7 @@ test("without an API key the bar offers setup, not an Analyze that can only fail
   // Other config errors still read as a failure, with the full text kept.
   bar.setError({ kind: "config", message: "A base URL is required for this provider." });
   assert.equal(bar.host.dataset.factitState, "error");
-  assert.equal(bar.root.querySelector(".text").title, "Analysis failed (config): A base URL is required for this provider.");
+  assert.equal(bar.root.querySelector(".text").title, "Analysis failed — Check the provider settings. (A base URL is required for this provider.)");
 });
 
 // A role="status" container announces its whole contents on every update
@@ -219,12 +271,13 @@ test("the live region announces the status sentence only, never the controls", (
     ["no-article", () => bar.setNoArticle(), /No article detected/],
     ["too-short", () => bar.setTooShort(), /Not enough of the article was read/],
     ["result", () => bar.setResult(result()), /No significant concerns/],
-    ["error", () => bar.setError({ kind: "rate_limit", message: "Too many requests." }), /Analysis failed \(rate_limit\): Too many requests\./],
+    ["error", () => bar.setError({ kind: "rate_limit", message: "Too many requests." }), "Analysis failed — Wait a moment, then try again. (Too many requests.)"],
   ];
   for (const [state, apply, expected] of states) {
     apply();
     assert.equal(bar.root.querySelector('[role="status"]'), region, `${state}: the live region persists across updates`);
-    assert.match(region.textContent, expected, `${state}: the sentence is announced`);
+    const sentence = region.textContent;
+    assert.ok(typeof expected === "string" ? sentence.includes(expected) : expected.test(sentence), `${state}: the sentence is announced`);
     assert.equal(region.querySelectorAll("button").length, 0, `${state}: no button inside the live region`);
     assert.equal(region.querySelectorAll("button, a, input, select, textarea, [tabindex]").length, 0, `${state}: nothing focusable inside the live region`);
     assert.equal(region.getAttribute("role"), "status", `${state}: the region keeps its role`);
