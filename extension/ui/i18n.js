@@ -156,7 +156,23 @@
     "Set up API key": "Configurar chave de API",
     "Hide Fact It on this page": "Ocultar o Fact It nesta página",
     "Hide Fact It bar": "Ocultar a barra do Fact It",
-    "Analysis failed ({kind}): {message}": "Falha na análise ({kind}): {message}",
+    "Analysis failed — {hint} ({message})": "Falha na análise — {hint} ({message})",
+    "Analysis failed — {message}": "Falha na análise — {message}",
+    "Check the provider settings.": "Verifique as configurações do provedor.",
+    "Check your connection, then try again.": "Verifique sua conexão e tente de novo.",
+    "Check the API key in settings.": "Verifique a chave de API nas configurações.",
+    "Check your provider account's credit or plan, then try again.":
+      "Verifique o crédito ou o plano da sua conta no provedor e tente de novo.",
+    "Check the model name and base URL in settings.":
+      "Verifique o nome do modelo e a URL base nas configurações.",
+    "Check the model and its limits in settings.":
+      "Verifique o modelo e os limites dele nas configurações.",
+    "Wait a moment, then try again.": "Espere um momento e tente de novo.",
+    "Try again in a moment.": "Tente de novo em instantes.",
+    "Check the base URL in settings.": "Verifique a URL base nas configurações.",
+    "Try again, or choose another model in settings.":
+      "Tente de novo ou escolha outro modelo nas configurações.",
+    "Try again, or analyze another article.": "Tente de novo ou analise outro artigo.",
     "Unknown error": "Erro desconhecido",
     "No verifiable claims found": "Nenhuma afirmação verificável encontrada",
     "from cache": "do cache",

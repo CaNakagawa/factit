@@ -130,8 +130,12 @@ Fact It bar and analysis:
    supported, Insufficient support), never verdicts.
 3. The page console still logs `[Fact It] analysis result:` with the
    full AnalysisResult (docs/ANALYSIS_SCHEMA.md).
-5. Errors show in the bar with **Retry**, or **Open settings** when the
-   provider is not configured. ✕ hides the bar for this page load.
+5. Errors show in the bar with a plain-language next step and the
+   provider's message (`Analysis failed — <next step> (<message>)`); the
+   internal error kind stays in the console log. **Retry** for transient
+   and model-output errors, **Open settings** for configuration, key,
+   model or endpoint errors (`config`, `auth`, `not_found`,
+   `invalid_request`, `invalid_response`). ✕ hides the bar for this page load.
 6. After a result, click **Details** (or the bar). Level 2, the
    **Summary**, opens first: the status with its meaning and rationale,
    analysis confidence, four counters (claims analyzed, significant

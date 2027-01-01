@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Bar errors say what to do next**: a failed analysis showed the raw
+  error kind (`Analysis failed (rate_limit): ...`) and offered **Retry**
+  for almost everything, including `not_found` (wrong model or base URL)
+  and `invalid_request`, which retrying cannot fix. The bar now leads
+  with a short, translated next step and keeps the provider's message in
+  parentheses; the kind slug stays in the console log. **Open settings**
+  is offered for `config`, `auth`, `not_found`, `invalid_request` and
+  `invalid_response`; **Retry** for transient and model-output errors.
+  The clickable pointer cursor is also cleared when the bar leaves the
+  result state. Covered by `tests/unit/top-bar.test.js`
 - **Model output parsing survives extra code blocks**: `parseModelJson`
   replaced the whole reply with the first fenced block it found, so a
   reasoning model that emits a scratch code block before the JSON
